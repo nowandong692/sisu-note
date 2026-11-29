@@ -1,4 +1,5 @@
 import { weekStart } from './stats';
+import { formatDate } from './util';
 
 /**
  * 온라인 랭킹 규칙.
@@ -98,4 +99,14 @@ export function rankVolume(totals: ArcherTotal[]): RankRow[] {
     .sort((x, y) => (y.ends - x.ends) || (y.hits - x.hits))
     .slice(0, VOLUME_TOP)
     .map((r, i) => ({ ...r, per15: per15Of(r), place: 0 as const, order: i + 1 }));
+}
+
+/** 기간 이름: 일간 날짜, 주간 '3월 2일 ~ 3월 8일', 월간 '2026년 3월' */
+export function periodLabel(date: string, p: RankPeriod): string {
+  const s = periodStart(date, p);
+  if (p === 'day') return formatDate(s);
+  if (p === 'month') return `${s.slice(0, 4)}년 ${Number(s.slice(5, 7))}월`;
+  const e = shiftPeriod(s, 'day', 6);
+  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  return `${md(s)} ~ ${md(e)}`;
 }

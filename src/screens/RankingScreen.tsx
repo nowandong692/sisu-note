@@ -7,36 +7,26 @@ import { ConfirmButton, Sheet, toast } from '../components/ui';
 import { restoreMessage } from '../domain/recordBackup';
 import { LoginButtons } from '../components/LoginButtons';
 import {
-  MIN_ENDS, MIN_PER_15, VOLUME_TOP, eligibility, per15Of, periodStart, rankPeriod, rankVolume, shiftPeriod,
+  MIN_ENDS, MIN_PER_15, VOLUME_TOP, eligibility, per15Of, periodLabel, periodStart, rankPeriod, rankVolume, shiftPeriod,
   type ArcherTotal, type RankPeriod, type RankRow,
 } from '../domain/ranking';
-import { formatDate, today } from '../domain/util';
+import { today } from '../domain/util';
 import { OnlineError, normalizeRecoveryCode, onlineAvailable, rpc } from '../platform/online';
 import { loginProviders, myLogins } from '../platform/login';
 import { useStore } from '../state/store';
 import { INFO } from '../components/icons';
 import { ClubSheet } from '../components/ClubSheet';
+import { ArcherSheet } from '../components/ArcherSheet';
 import { NicknameField, type NickStatus } from '../components/NicknameField';
 import { nicknameProblem } from '../domain/nickname';
 import { HwalterView } from './HwalterView';
 import { TournamentsView } from './TournamentsView';
-import { formatDuration, spanLabel, spanOf, totalMinutes } from '../domain/session';
 
 type Kind = 'hits' | 'volume';
 const PERIODS: [RankPeriod, string][] = [['day', '일간'], ['week', '주간'], ['month', '월간']];
 const PLACE_LABEL = ['장려', '1위', '2위', '3위'];
 
-interface ServerEnd { day: string; recorded_at: string; hits: boolean[] }
 interface ServerRow { nickname: string; range_name: string | null; dan?: number | null; grade?: number | null; title?: string | null; ends: number; hits: number; seq: boolean[] | null; me: boolean }
-
-function periodLabel(date: string, p: RankPeriod): string {
-  const s = periodStart(date, p);
-  if (p === 'day') return formatDate(s);
-  if (p === 'month') return `${s.slice(0, 4)}년 ${Number(s.slice(5, 7))}월`;
-  const e = shiftPeriod(s, 'day', 6);
-  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
-  return `${md(s)} ~ ${md(e)}`;
-}
 
 const fmt1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -171,61 +161,6 @@ function ProfileSheet({ onClose }: { onClose: () => void }) {
       <ConfirmButton className="btn ghost danger-text" label="랭킹 참여 그만두기" confirmLabel="서버의 내 랭킹 기록을 모두 지우고 그만두기"
         onConfirm={() => store.leaveOnline().then(() => { toast('참여를 그만두었습니다. 서버의 기록을 지웠습니다'); onClose(); }, (e) => setErr(errText(e)))} />
       <div className="small muted">그만두어도 이 기기의 내 기록은 그대로 남습니다.</div>
-    </Sheet>
-  );
-}
-
-/** 랭킹에서 궁사를 누르면: 그 기간에 올린 순을 날짜별로 */
-function ArcherSheet({ r, period, start, onClose }: { r: RankRow; period: RankPeriod; start: string; onClose: () => void }) {
-  const [list, setList] = useState<ServerEnd[] | null>(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    let alive = true;
-    rpc<ServerEnd[]>('archer_ends', { p_nickname: r.name, p_period: period, p_date: start })
-      .then((x) => { if (alive) setList(x); }, (e) => { if (alive) setErr(errText(e)); });
-    return () => { alive = false; };
-  }, [r.name, period, start]);
-  const items = (list ?? []).map((e) => ({ date: e.day, recordedAt: Date.parse(e.recorded_at), hits: e.hits }));
-  const days = [...new Set(items.map((e) => e.date))].sort().reverse();
-  const t = totalMinutes(items);
-  return (
-    <Sheet title={r.name} onClose={onClose}>
-      <div className="small muted">{[r.range, periodLabel(start, period)].filter(Boolean).join(' · ')}</div>
-      <div className="tiles archer-tiles">
-        <div className="tile"><b>{r.ends}</b><span>순</span></div>
-        <div className="tile"><b>{r.hits}</b><span>관중</span></div>
-        <div className="tile"><b>{fmt1(r.per15)}</b><span>15시 평균</span></div>
-        <div className="tile"><b>{list ? (t.minutes ? formatDuration(t.minutes) : '-') : '…'}</b><span>습사 시간</span></div>
-      </div>
-      {err && <div className="small err-text" role="alert">{err}</div>}
-      {!list && !err && <div className="empty small">불러오는 중…</div>}
-      <div className="archer-days">
-        {days.map((d) => {
-          const es = items.filter((e) => e.date === d);
-          const h = es.reduce((a, e) => a + e.hits.filter(Boolean).length, 0);
-          return (
-            <div key={d} className="archer-day">
-              <div className="row between"><b>{formatDate(d)}</b><span className="small">{es.length}순 {h}중</span></div>
-              <div className="small muted">습사 시간 {spanLabel(spanOf(es.map((e) => e.recordedAt))!)}</div>
-              <ol className="mini-ends">
-                {es.map((e, i) => {
-                  const n = e.hits.filter(Boolean).length;
-                  return (
-                    <li key={i}>
-                      <span className="idx">{i + 1}순</span>
-                      <span className="mini-dots" aria-label={e.hits.map((x, k) => `${k + 1}시 ${x ? '관중' : '불'}`).join(', ')}>
-                        {e.hits.map((x, k) => <i key={k} className={x ? 'hit' : ''} />)}
-                      </span>
-                      <span className="cnt">{n}중{n === 5 && <span className="pill best">몰기</span>}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          );
-        })}
-      </div>
-      <button className="btn ghost small" onClick={onClose}>닫기</button>
     </Sheet>
   );
 }
@@ -389,7 +324,7 @@ function RankingBoard({ active }: { active: boolean }) {
       {showCode && o && <CodeSheet code={o.key} first={showCode === 'first'} onClose={() => setShowCode(null)} />}
       {editing && o && <ProfileSheet onClose={() => setEditing(false)} />}
       {rules && <RulesSheet onClose={() => setRules(false)} />}
-      {viewing && <ArcherSheet r={viewing} period={period} start={start} onClose={() => setViewing(null)} />}
+      {viewing && <ArcherSheet name={viewing.name} range={viewing.range} period={period} start={start} totals={viewing} onClose={() => setViewing(null)} />}
     </>
   );
 }

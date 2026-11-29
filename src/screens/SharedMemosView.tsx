@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { danShort } from '../domain/dan';
 import { GradeMark } from '../components/GradeMark';
 import { gradeByLevel } from '../domain/grade';
@@ -8,11 +9,29 @@ import { agoLabel, cleanComment, COMMENT_MAX, COMMENT_PAGE, hasNewComment, lastR
 import { formatDate } from '../domain/util';
 import { onlineAvailable, rpc } from '../platform/online';
 import { useStore } from '../state/store';
+import { ArcherSheet } from '../components/ArcherSheet';
+import { today } from '../domain/util';
 
 type Filter = 'all' | 'club' | 'mine';
 const PAGE = 30;
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+/** 닉네임. 남의 닉네임을 누르면 겨루기 랭킹과 같은 기록 창이 열린다 */
+function WhoName({ name, range, mine }: { name: string; range?: string | null; mine?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (mine) return <b>{name}</b>;
+  return <>
+    <button type="button" className="who-link" aria-label={`${name}님 기록 보기`} onClick={() => setOpen(true)}><b>{name}</b></button>
+    {/* 메모 카드의 길게 눌러 반응하기가 창 안의 누름을 받지 않게 몸통에 따로 그리고 이벤트를 막는다 */}
+    {open && createPortal(
+      <div onPointerDown={stop} onContextMenu={stop} onClick={stop}>
+        <ArcherSheet name={name} range={range} period="month" start={today()} browse onClose={() => setOpen(false)} />
+      </div>, document.body)}
+  </>;
+}
 
 /** 남의 메모나 댓글 신고. 누르면 사유를 고르고, 고르면 바로 보낸다 */
 function ReportButton({ memoId, commentId, who }: { memoId?: number; commentId?: number; who: string }) {
@@ -52,7 +71,7 @@ function CommentItem({ c, memoOwner, onRemove }: { c: MemoComment; memoOwner: st
     <li className={`${c.mine ? 'me' : ''} ${canReact ? 'holdable' : ''}`} {...hold}>
       <div className="c-head">
         {gradeByLevel(c.grade) && <GradeMark grade={gradeByLevel(c.grade)} dan={c.dan} size={18} className="who-grade" />}
-        <b>{c.nickname}</b>{c.dan ? <span className="pill dan">{danShort(c.dan)}</span> : null}
+        <WhoName name={c.nickname} range={c.range_name} mine={c.mine} />{c.dan ? <span className="pill dan">{danShort(c.dan)}</span> : null}
         {c.nickname === memoOwner && <span className="pill best">글쓴이</span>}
         {c.range_name && <span className="small muted"> · {c.range_name}</span>}
         <span className="small muted c-ago">{agoLabel(c.created_at)}</span>
@@ -172,7 +191,7 @@ function MemoCard({ m, seen, seenReaction }: { m: SharedMemo; seen: number; seen
       <div className={`sm-main ${canReact ? 'holdable' : ''}`} {...hold}>
       <div className="sm-who">
         {gradeByLevel(m.grade) && <GradeMark grade={gradeByLevel(m.grade)} dan={m.dan} size={20} className="who-grade" />}
-        <b>{m.nickname}</b>{m.dan ? <span className="pill dan">{danShort(m.dan)}</span> : null}{m.mine && <span className="pill best">나</span>}
+        <WhoName name={m.nickname} range={m.range_name} mine={m.mine} />{m.dan ? <span className="pill dan">{danShort(m.dan)}</span> : null}{m.mine && <span className="pill best">나</span>}
         {m.range_name && <span className="small muted"> · {m.range_name}</span>}
         <span className="sm-ago small muted">{agoLabel(m.created_at)}</span>
       </div>
