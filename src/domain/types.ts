@@ -1,3 +1,4 @@
+import type { Visibility } from './visibility';
 import type { Dans } from './dan';
 /** 장비 종류: 활, 깍지, 화살, 현, 기타 (궁대, 시복처럼 사용자가 종류를 직접 적는 것) */
 export type GearCategory = 'bow' | 'ring' | 'arrow' | 'string' | 'etc';
@@ -141,6 +142,8 @@ export interface OnlineProfile {
   recordsSeeded?: boolean;
   /** 서버에 마지막으로 올린 등급(1~5)과 대표 칭호 업적 id. 바뀌었을 때만 다시 올린다 */
   badge?: { grade: number | null; title: string | null };
+  /** 서버에 마지막으로 올린(또는 받아 온) 공개 범위. 바뀌었을 때만 다시 올린다 */
+  vis?: Visibility;
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -170,6 +173,8 @@ export interface Settings {
   reactionSeen?: number;
   /** 마지막으로 고른 메모 공개 범위. 새 순에 그대로 쓴다 (없으면 나만 보기) */
   lastShare?: MemoShare | null;
+  /** 다른 궁사에게 보일 항목의 공개 범위 (없으면 서버에서 받아 온다. 서버에도 없으면 모두 전체 공개) */
+  visibility?: Visibility;
   /** 내 메모 태그 목록 (없으면 기본 태그 MEMO_TAGS) */
   memoTags?: string[];
   /** 화면 밝기와 색 테마 (없으면 기기 설정 따라, 홍심) */

@@ -16,6 +16,8 @@ import { MEMO_TAGS } from '../domain/types';
 import { saveTextFile } from '../platform/files';
 import { useStore } from '../state/store';
 import { LoginSection } from '../components/LoginButtons';
+import { ArcherSheet } from '../components/ArcherSheet';
+import { VIS_ITEMS, VIS_LEVELS, visibilityOf, visNote, type VisLevel } from '../domain/visibility';
 
 const MODES: [ThemeMode, string][] = [['system', '기기 설정 따라'], ['light', '밝게'], ['dark', '어둡게']];
 
@@ -169,6 +171,46 @@ function ProfileSection() {
   );
 }
 
+/** 공개 범위: 다른 궁사가 내 기록 창을 열 때 무엇을 보일지 */
+function VisibilitySection() {
+  const { settings, updateSettings } = useStore();
+  const o = settings.online;
+  const v = visibilityOf(settings.visibility);
+  const [preview, setPreview] = useState(false);
+  const set = (key: string, level: VisLevel) => void updateSettings({ visibility: { ...v, [key]: level } });
+  const note = visNote(v, settings.club?.name);
+  return (
+    <section className="card vis-card">
+      <InfoTitle title="공개 범위">
+        닉네임은 늘 보입니다. 기간 합계(순, 관중, 15시 평균)는 랭킹 순위를 정하는 숫자라서 랭킹에 참여하는 동안 보입니다. 이것까지 숨기려면 겨루기의 "랭킹 참여 그만두기"를 쓰세요.
+        우리 활터는 소속 활터 이름이 같은 궁사입니다. 숨긴 항목은 서버가 빼고 보내므로 다른 궁사의 앱에도 오지 않습니다.
+      </InfoTitle>
+      <div className="small muted">다른 궁사가 겨루기 랭킹이나 활쏜얘기에서 내 이름을 누르면 보이는 것을 정합니다.</div>
+      {!o ? (
+        <div className="small muted">랭킹에 참여하면 정할 수 있습니다. 위의 내 닉네임에서 참여해 주세요.</div>
+      ) : <>
+        <ul className="vis-list">
+          <li><div><b>닉네임</b><span className="small muted">랭킹과 활쏜얘기에 쓰는 이름</span></div><span className="pill">항상 공개</span></li>
+          <li><div><b>순·관중·15시 평균</b><span className="small muted">기간 합계. 랭킹 순위에 쓰입니다</span></div><span className="pill">랭킹 참여 중 공개</span></li>
+          {VIS_ITEMS.map(({ key, label, desc }) => (
+            <li key={key}>
+              <div><b>{label}</b><span className="small muted">{desc}</span></div>
+              <div className="seg" role="group" aria-label={`${label} 공개 범위`}>
+                {VIS_LEVELS.map(([lv, t]) => (
+                  <button key={lv} className={v[key] === lv ? 'on' : ''} aria-pressed={v[key] === lv} onClick={() => set(key, lv)}>{t}</button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {note && <div className="small muted">{note}</div>}
+        <button className="btn ghost small" onClick={() => setPreview(true)}>다른 활터 궁사에게 보이는 모습 보기</button>
+        {preview && <ArcherSheet name={o.nickname} period="month" start={today()} browse stranger onClose={() => setPreview(false)} />}
+      </>}
+    </section>
+  );
+}
+
 /** 내 메모 태그: 습사 화면에 보일 태그를 더하고, 빼고, 순서를 바꾼다 */
 function MemoTagSection() {
   const { settings, ends, updateSettings } = useStore();
@@ -280,6 +322,7 @@ export function SettingsScreen() {
   return (
     <>
       <ProfileSection />
+      <VisibilitySection />
       <LoginSection />
       <MemoTagSection />
       <AppearanceSection />
