@@ -34,6 +34,7 @@ const MESSAGES: [RegExp, OnlineErrorCode, string][] = [
   [/login not ready/, 'server', '이 로그인은 아직 준비 중입니다.'],
   [/Could not find the function public\.login_with_google_token/, 'missing', '서버에 구글 자동 로그인 기능이 아직 없습니다. supabase/migrations/016_google_auto_login.sql을 실행해 주세요.'],
   [/Could not find the function public\.(login_providers|link_login|login_with|my_logins|unlink_login)/, 'missing', '서버에 로그인 기능이 아직 없습니다. supabase/migrations/014_login.sql을 실행해 주세요.'],
+  [/Could not find the function public\.(set_visibility|my_visibility|archer_record)/, 'missing', '서버에 공개 범위 기능이 아직 없습니다. supabase/migrations/021_visibility.sql을 실행해 주세요.'],
   [/Could not find the function public\.set_badge/, 'missing', '서버에 등급 기능이 아직 없습니다. supabase/migrations/015_grade.sql을 실행해 주세요.'],
   [/bad records|too many records/, 'rejected', '서버가 받지 않는 기록입니다.'],
   [/Could not find the function public\.(save_records|delete_records|load_records|my_ranked_ends)/, 'missing', '서버에 기록 백업 기능이 아직 없습니다. supabase/migrations/013_record_backup.sql을 실행해 주세요.'],

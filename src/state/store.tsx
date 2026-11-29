@@ -8,6 +8,7 @@ import { OnlineError, newRecoveryCode, normalizeRecoveryCode, onlineAvailable, r
 import { RANGE_RADIUS_M, migrateRanges, nearestRange, pickOffer, type LatLon, type RangeOffer } from '../domain/range';
 import { kakaoNearbyRanges } from '../platform/kakaoPlaces';
 import { DEFAULT_SETTINGS } from '../domain/types';
+import { sameVisibility, visibilityArgs, visibilityOf } from '../domain/visibility';
 import { SAMPLE_PREFIX, sampleData, withoutSample } from '../domain/sample';
 import { hasWeather } from '../domain/weather';
 import { newId, today } from '../domain/util';
@@ -489,6 +490,29 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
       .finally(() => { badgeBusy.current = false; });
   }, [data.loaded, data.settings.online, myGrade, myTitle, titleId, updateSettings]);
 
+  // 공개 범위: 이 기기에 없으면 서버에서 받아 오고, 바꿨으면 서버에 올린다. 서버에 021이 없으면 이번 실행에서는 다시 묻지 않는다
+  const visOff = useRef(false);
+  const visBusy = useRef(false);
+  useEffect(() => {
+    const o = data.settings.online;
+    if (!data.loaded || !o || visOff.current || visBusy.current || !onlineAvailable()) return;
+    const mine = data.settings.visibility;
+    if (mine && sameVisibility(mine, o.vis)) return;
+    visBusy.current = true;
+    const job = mine
+      ? rpc('set_visibility', visibilityArgs(o.key, mine)).then(() => {
+          const cur = settingsRef.current.online;
+          if (cur?.key === o.key) return updateSettings({ online: { ...cur, vis: mine } });
+        })
+      : rpc<Record<string, unknown> | null>('my_visibility', { p_key: o.key }).then((x) => {
+          const cur = settingsRef.current.online;
+          const v = visibilityOf(x);
+          if (cur?.key === o.key && !settingsRef.current.visibility) return updateSettings({ visibility: v, online: { ...cur, vis: v } });
+        });
+    job.catch((e: unknown) => { if (!(e instanceof OnlineError) || e.code !== 'network') visOff.current = true; })
+      .finally(() => { visBusy.current = false; });
+  }, [data.loaded, data.settings.online, data.settings.visibility, updateSettings]);
+
   const store = useMemo<Store>(() => ({
     ...data,
     todayWeather,
@@ -718,6 +742,8 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
         // 같은 복구 코드를 다시 넣었으면 아직 올리지 못한 일은 그대로 둔다
         online: { ...(prevOnline?.key === key ? prevOnline : { joinedAt: Date.now(), queue: [] }), key, nickname: rows[0].nickname, rangeName: rows[0].range_name, recordsSeeded: false },
         rankHistory: patch.rankHistory ?? {},
+        // 공개 범위는 서버에 둔 값을 따른다. 다른 복구 코드면 이 기기 값을 지우고 서버에서 받아 온다
+        ...(prevOnline?.key === key ? {} : { visibility: undefined }),
         // 다른 기기에서 쓰던 소속을 이어받는다 (이 기기에 소속이 없을 때만)
         ...(!club && rows[0].range_name ? { club: { name: rows[0].range_name } } : {}),
       });
