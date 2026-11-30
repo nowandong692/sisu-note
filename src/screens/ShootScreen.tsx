@@ -6,7 +6,7 @@ import { RangeSheet } from '../components/RangeSheet';
 import { Target, type Mark } from '../components/Target';
 import { AutoTextarea, Sheet, toast } from '../components/ui';
 import { classifyTap, directionFor, hitShot, shotLabel } from '../domain/target';
-import { endSets, ENDS_PER_SET, hitsOf } from '../domain/stats';
+import { endSets, hitsOf, setAfter, type EndSet } from '../domain/stats';
 import type { End, MemoShare, Shot, TrackedCategory } from '../domain/types';
 import { SHOTS_PER_END } from '../domain/types';
 import { addTag, myTags, tagChoices, tagProblem, TAG_MAX } from '../domain/tags';
@@ -54,6 +54,16 @@ export function EndLine({ end, index, showMeta = true, selected, onSelect, color
       <span className="dots">{end.shots.map((s, i) => <ShotIcon key={i} shot={s} index={i} />)}</span>
       <span className="cnt">{h}중{h === 5 && <span className="pill best">몰기</span>}</span>
       {showMeta && <span className="meta">{endMeta(end, gearName)}</span>}
+    </div>
+  );
+}
+
+export function SetSum({ set }: { set: EndSet }) {
+  return (
+    <div className="set-sum">
+      <span>{set.from === set.to ? `${set.from}순` : `${set.from}~${set.to}순`}</span>
+      <b>{set.hits}중</b>
+      <span className="muted">/ {set.ends * SHOTS_PER_END}시</span>
     </div>
   );
 }
@@ -617,20 +627,12 @@ export function ShootScreen() {
           ? <div className="empty">첫 순을 저장하면 여기에 쌓입니다.</div>
           : <>
             <div className="today-list">{todays.map((e, i) => {
-              // 4순째부터는 3순(한 판)마다 그 묶음의 합계를 아래에 붙인다
-              const set = todays.length > ENDS_PER_SET && (i % ENDS_PER_SET === ENDS_PER_SET - 1 || i === todays.length - 1)
-                ? sets[Math.floor(i / ENDS_PER_SET)] : null;
+              const set = setAfter(sets, i, todays.length);
               return (
                 <Fragment key={e.id}>
                   <EndLine end={e} index={i} selected={e.id === store.editId}
                     onSelect={() => { store.setEditId(e.id === store.editId ? null : e.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-                  {set && (
-                    <div className="set-sum">
-                      <span>{set.from === set.to ? `${set.from}순` : `${set.from}~${set.to}순`}</span>
-                      <b>{set.hits}중</b>
-                      <span className="muted">/ {set.ends * SHOTS_PER_END}시</span>
-                    </div>
-                  )}
+                  {set && <SetSum set={set} />}
                 </Fragment>
               );
             })}</div>

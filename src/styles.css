@@ -749,3 +749,4 @@ nav.tabs .tab-icon .dot { position: absolute; top: -1px; right: -5px; width: 9px
   padding: 2px 0 6px; margin-bottom: 2px; border-bottom: 1px dashed var(--line); color: var(--muted); }
 .set-sum b { color: var(--ink); font-size: 13px; }
 .today-list .set-sum:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+.detail .set-sum:last-child, .detail .set-sum:has(+ .row) { border-bottom: none; }
