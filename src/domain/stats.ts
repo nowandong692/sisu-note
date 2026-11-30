@@ -250,3 +250,15 @@ export function weatherLean(ends: End[], k: 'sky' | 'wind' | 'temp', hand?: Hand
     .map(([key, list]) => ({ key, ends: list.length, enough: list.length >= MIN_ENDS_FOR_RANKING, ...missLean(list, hand) }))
     .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
+
+/** 순을 3순(한 판)씩 묶은 합계: 1~3순, 4~6순 … 마지막 묶음은 덜 찼을 수 있다 */
+export const ENDS_PER_SET = 3;
+export interface EndSet { from: number; to: number; ends: number; hits: number }
+export function endSets(ends: End[], size = ENDS_PER_SET): EndSet[] {
+  const out: EndSet[] = [];
+  for (let i = 0; i < ends.length; i += size) {
+    const part = ends.slice(i, i + size);
+    out.push({ from: i + 1, to: i + part.length, ends: part.length, hits: part.reduce((n, e) => n + hitsOf(e), 0) });
+  }
+  return out;
+}

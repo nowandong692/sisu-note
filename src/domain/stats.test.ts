@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missLean, weatherLean, byWeather, byWindDir, tempBand, monthlyStats, byBowAndRing, byGear, hitDistribution, missBreakdown, shotPositionRates, shotsAt, zoneCounts, summarize, weekStart, weeklyTrend, trendSeries } from './stats';
+import { endSets, missLean, weatherLean, byWeather, byWindDir, tempBand, monthlyStats, byBowAndRing, byGear, hitDistribution, missBreakdown, shotPositionRates, shotsAt, zoneCounts, summarize, weekStart, weeklyTrend, trendSeries } from './stats';
 import { endsToCsv } from './csv';
 import { sampleData } from './sample';
 import { TH, TW, TX, TY, classifyTap } from './target';
@@ -150,5 +150,16 @@ describe('통계', () => {
     expect(lines[0]).toBe('날짜,활터,활,깍지,화살,현,중,1시,2시,3시,4시,5시,날씨,기온,바람,태그,메모');
     expect(lines[1]).toContain('"검은 활, 45호"');
     expect(lines[2]).toContain('뒤남(많이)');
+  });
+});
+
+describe('3순 묶음', () => {
+  const e = (n: number) => end('2026-11-30', Array.from({ length: 5 }, (_, i) => (i < n ? H : M('앞남'))));
+  it('3순씩 묶어 시수를 더하고, 마지막 묶음은 쏜 만큼만', () => {
+    expect(endSets([e(3), e(5), e(2), e(4), e(1)])).toEqual([
+      { from: 1, to: 3, ends: 3, hits: 10 },
+      { from: 4, to: 5, ends: 2, hits: 5 },
+    ]);
+    expect(endSets([])).toEqual([]);
   });
 });

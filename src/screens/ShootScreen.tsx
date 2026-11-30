@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ShotIcon } from '../components/ShotIcon';
 import { endMeta } from '../domain/endMeta';
 import { WeatherSheet } from '../components/WeatherSheet';
@@ -6,7 +6,7 @@ import { RangeSheet } from '../components/RangeSheet';
 import { Target, type Mark } from '../components/Target';
 import { AutoTextarea, Sheet, toast } from '../components/ui';
 import { classifyTap, directionFor, hitShot, shotLabel } from '../domain/target';
-import { hitsOf } from '../domain/stats';
+import { endSets, ENDS_PER_SET, hitsOf } from '../domain/stats';
 import type { End, MemoShare, Shot, TrackedCategory } from '../domain/types';
 import { SHOTS_PER_END } from '../domain/types';
 import { addTag, myTags, tagChoices, tagProblem, TAG_MAX } from '../domain/tags';
@@ -325,6 +325,7 @@ export function ShootScreen() {
   const day = past ?? today();
   const todays = ends.filter((e) => e.date === day).sort((a, b) => a.recordedAt - b.recordedAt);
   const todayHits = todays.reduce((a, e) => a + hitsOf(e), 0);
+  const sets = endSets(todays);
   const filled = d.shots.filter(Boolean).length;
   const hitCount = d.shots.filter((s) => s?.hit).length;
 
@@ -615,10 +616,24 @@ export function ShootScreen() {
         {todays.length === 0
           ? <div className="empty">첫 순을 저장하면 여기에 쌓입니다.</div>
           : <>
-            <div className="today-list">{todays.map((e, i) => (
-              <EndLine key={e.id} end={e} index={i} selected={e.id === store.editId}
-                onSelect={() => { store.setEditId(e.id === store.editId ? null : e.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-            ))}</div>
+            <div className="today-list">{todays.map((e, i) => {
+              // 4순째부터는 3순(한 판)마다 그 묶음의 합계를 아래에 붙인다
+              const set = todays.length > ENDS_PER_SET && (i % ENDS_PER_SET === ENDS_PER_SET - 1 || i === todays.length - 1)
+                ? sets[Math.floor(i / ENDS_PER_SET)] : null;
+              return (
+                <Fragment key={e.id}>
+                  <EndLine end={e} index={i} selected={e.id === store.editId}
+                    onSelect={() => { store.setEditId(e.id === store.editId ? null : e.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+                  {set && (
+                    <div className="set-sum">
+                      <span>{set.from === set.to ? `${set.from}순` : `${set.from}~${set.to}순`}</span>
+                      <b>{set.hits}중</b>
+                      <span className="muted">/ {set.ends * SHOTS_PER_END}시</span>
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}</div>
             <div className="row between">
               <span className="small muted">저장한 순을 누르면 위 입력 칸에 불러와 고칠 수 있습니다.</span>
               {!past && <button className="btn ghost small danger-text" onClick={() => setResetting(true)}>오늘 기록 초기화</button>}
