@@ -33,7 +33,18 @@ export function makeBackup(gear: Gear[], settings: Settings): Backup {
     const keep = (id: string | null | undefined) => (isSample(id) ? null : id ?? null);
     s.current = { bow: keep(c.bow), ring: keep(c.ring), arrow: keep(c.arrow), string: keep(c.string) };
   }
-  return { v: 1, gear: gear.filter((g) => !isSample(g.id)), settings: s };
+  // '모든 데이터 지우기'로 이 기기에서만 지운 장비도 서버 백업에 남긴다 (이 기기 장비가 우선)
+  const mine = gear.filter((g) => !isSample(g.id));
+  const have = new Set(mine.map((g) => g.id));
+  const held = (settings.heldGear ?? []).filter((g) => !isSample(g.id) && !have.has(g.id));
+  return { v: 1, gear: [...mine, ...held], settings: s };
+}
+
+/** '모든 데이터 지우기' 때 서버 백업에 남겨 둘 장비: 전에 남겨 둔 것에 이번에 지우는 장비를 더한다 */
+export function holdGear(held: Gear[] | undefined, wiped: Gear[]): Gear[] {
+  const byId = new Map((held ?? []).map((g) => [g.id, g]));
+  for (const g of wiped) if (!isSample(g.id)) byId.set(g.id, g);
+  return [...byId.values()];
 }
 
 /** 서버에서 받은 값이 백업 꼴인지 (모르는 꼴이면 무시한다) */

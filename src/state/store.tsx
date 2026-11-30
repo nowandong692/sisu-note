@@ -15,7 +15,7 @@ import { newId, today } from '../domain/util';
 import { pastBase } from '../domain/backfill';
 import { sameGear, type EndGear } from '../domain/endGear';
 import { cleanNickname } from '../domain/nickname';
-import { asBackup, makeBackup, mergeBackup } from '../domain/backup';
+import { asBackup, holdGear, makeBackup, mergeBackup } from '../domain/backup';
 import { RECORD_BATCH, changedRecordIds, mergeRecords, recordIdsOf, splitRecordQueue, type RankedEnd } from '../domain/recordBackup';
 import type { Repository } from '../storage/repository';
 
@@ -726,7 +726,12 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
       const rows = await rpc<{ nickname: string; range_name: string | null }[]>('whoami', { p_key: key });
       if (!rows?.length) throw new OnlineError('복구 코드가 맞지 않습니다.', 'unknown-key');
       // 장비·설정 백업을 먼저 되살린다. 참여 정보를 먼저 저장하면 빈 장비가 백업을 덮어쓸 수 있다
-      const backup = asBackup(await rpc<unknown>('load_backup', { p_key: key }).catch(() => null));
+      // 백업을 못 읽었는데 이어 쓰면, 빈 장비 목록이 몇 초 뒤 서버 백업을 덮어써 장비를 잃는다. 그러니 여기서 멈춘다
+      const raw = await rpc<unknown>('load_backup', { p_key: key }).catch((e: unknown) => {
+        if (e instanceof OnlineError && e.code === 'missing') return null;
+        throw new OnlineError('장비 백업을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.', 'network');
+      });
+      const backup = asBackup(raw);
       const merged = backup ? mergeBackup({ gear: data.gear, ends: endsRef.current, settings: settingsRef.current }, backup) : null;
       if (merged) {
         for (const g of merged.added) await repo.putGear(g);
@@ -742,6 +747,8 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
         // 같은 복구 코드를 다시 넣었으면 아직 올리지 못한 일은 그대로 둔다
         online: { ...(prevOnline?.key === key ? prevOnline : { joinedAt: Date.now(), queue: [] }), key, nickname: rows[0].nickname, rangeName: rows[0].range_name, recordsSeeded: false },
         rankHistory: patch.rankHistory ?? {},
+        // 남겨 둔 장비는 되살린 장비로 돌아왔다. 다른 복구 코드면 예전 닉네임의 장비이므로 이 백업에 섞지 않는다
+        heldGear: prevOnline?.key === key ? (settingsRef.current.heldGear ?? []).filter((g) => !merged?.gear.some((x) => x.id === g.id)) : undefined,
         // 공개 범위는 서버에 둔 값을 따른다. 다른 복구 코드면 이 기기 값을 지우고 서버에서 받아 온다
         ...(prevOnline?.key === key ? {} : { visibility: undefined }),
         // 다른 기기에서 쓰던 소속을 이어받는다 (이 기기에 소속이 없을 때만)
@@ -778,7 +785,7 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
       const o = data.settings.online;
       if (!o) return;
       await rpc('delete_me', { p_key: o.key });
-      await updateSettings({ online: null, rankHistory: {} });
+      await updateSettings({ online: null, rankHistory: {}, heldGear: undefined });
     },
     async clearToday() {
       const gone = data.ends.filter((e) => e.date === today());
@@ -803,12 +810,15 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
       return n;
     },
     async clearAll() {
+      // 순 기록 백업처럼 장비 백업도 서버에 남긴다. 장비 백업은 통째로 덮어쓰므로, 지운 장비를 따로 들고 있다가 백업에 넣는다
+      const o = settingsRef.current.online;
+      const heldGear = o ? holdGear(settingsRef.current.heldGear, data.gear) : undefined;
       await repo.replaceAll({ gear: [], ends: [], days: [] });
       bulkRecords.current = true;
       setData((p) => ({ ...p, gear: [], ends: [], days: [] }));
       daysRef.current = [];
       endsRef.current = [];
-      await updateSettings({ current: { bow: null, ring: null, arrow: null } });
+      await updateSettings({ current: { bow: null, ring: null, arrow: null }, heldGear });
       await enqueueMemos([...data.ends.filter((e) => e.share).map((e) => e.id), ...data.days.filter((d) => d.share).map((d) => dayClientId(d.date))]);
     },
   }), [data, repo, updateSettings, todayWeather, editId, pastDate, setPastDate, ranges, unknownSpot, rangeOffer, noticePosition, enqueue, enqueueMemos, sharedDayIds, commentNews, refreshCommentNews, markCommentsSeen, reactionNews, markReactionsSeen, pullRecords, myGrade, myTitle]);

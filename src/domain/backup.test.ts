@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asBackup, makeBackup, mergeBackup } from './backup';
+import { asBackup, holdGear, makeBackup, mergeBackup } from './backup';
 import { DEFAULT_SETTINGS } from './types';
 import type { End, Gear, Settings } from './types';
 
@@ -24,6 +24,21 @@ describe('장비·설정 백업', () => {
     expect(b.settings).not.toHaveProperty('weather');
     expect(b.settings.current).toEqual({ bow: null, ring: 'g2', arrow: null, string: null });
     expect(b.settings.club).toEqual({ name: '황학정' });
+  });
+
+  it("'모든 데이터 지우기'로 지운 장비도 서버 백업에 남겨, 다시 불러오면 돌아온다", () => {
+    const held = holdGear(undefined, [bow, ring, sample]);
+    expect(held.map((g) => g.id)).toEqual(['g1', 'g2']);
+    // 지운 뒤 새로 등록한 장비와 함께 올린다. 같은 id면 이 기기 장비가 우선
+    const newBow: Gear = { ...bow, id: 'g3', nickname: '새 활' };
+    const renamed: Gear = { ...ring, nickname: '새 깍지', updatedAt: 5 };
+    const b = makeBackup([newBow, renamed], { ...mine, heldGear: held });
+    expect(b.gear.map((g) => [g.id, g.nickname])).toEqual([['g3', '새 활'], ['g2', '새 깍지'], ['g1', '검은 활']]);
+    expect(b.settings).not.toHaveProperty('heldGear');
+    const r = mergeBackup({ gear: [], ends: [], settings: DEFAULT_SETTINGS }, asBackup(JSON.parse(JSON.stringify(b)))!);
+    expect(r.gear.map((g) => g.id).sort()).toEqual(['g1', 'g2', 'g3']);
+    // 두 번 지우면 앞서 남긴 장비에 더한다
+    expect(holdGear(held, [newBow]).map((g) => g.id)).toEqual(['g1', 'g2', 'g3']);
   });
 
   it('모르는 꼴은 무시한다', () => {
