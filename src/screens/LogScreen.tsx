@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Sheet } from '../components/ui';
 import { Target, type Mark } from '../components/Target';
 import { PeriodPicker, periodBounds, type Period } from '../components/PeriodPicker';
 import { NOTE, PENCIL, TRASH } from '../components/icons';
 import { DayMemoField } from '../components/DayMemoField';
 import { ConfirmButton, toast } from '../components/ui';
-import { hitsOf } from '../domain/stats';
+import { endSets, hitsOf, setAfter } from '../domain/stats';
 import { weatherLabel } from '../domain/weather';
-import { shotLabel } from '../domain/target';
 import { dayOffset, formatDate, today } from '../domain/util';
 import type { End, Hand } from '../domain/types';
 import { useStore } from '../state/store';
+import { EndLine, SetSum } from './ShootScreen';
 import { endMeta } from '../domain/endMeta';
-import { EndLine } from './ShootScreen';
 import { endColor } from '../components/endColor';
 import { MemoView } from './MemoView';
 import { dayMinutes, daySegments, formatDuration, spanLabel } from '../domain/session';
@@ -47,7 +46,7 @@ function DayTarget({ ends, hand, selEnd, selShot, onShot }: { ends: End[]; hand:
       <div className="small muted">
         {filtering
           ? `${what}: ${chosen.length}발 중 ${hits}중. 원 안 숫자는 몇 번째 시인지입니다.`
-          : '테두리 색은 아래 순 옆 색이고, 원 안 숫자는 몇 번째 시인지입니다. 흰 원은 관중, 검은 원은 불입니다. 아래에서 순을 누르면 그 순만 봅니다.'}
+          : '테두리 색은 아래 순 옆 색이고, 원 안 숫자는 몇 번째 시인지입니다. 흰 원은 관중, 검은 원은 불입니다. 아래에서 순을 누르면 그 순만 보고, 고치거나 지울 수 있습니다.'}
         {unplaced > 0 && ` 위치 없이 기록한 관중 ${unplaced}시는 과녁에 표시하지 않습니다.`}
       </div>
     </div>
@@ -142,6 +141,7 @@ export function LogScreen() {
     {dates.length > 0 && <section className="card">
       {dates.map((date) => {
         const list = (byDate.get(date) ?? []).sort((a, b) => a.recordedAt - b.recordedAt);
+        const sets = endSets(list);
         const memo = dayMemo(date);
         /** 공개 중인 하루 메모를 고쳤지만 아직 공개를 확인하지 않은 글 */
         const draft = dayDraft(date);
@@ -186,23 +186,27 @@ export function LogScreen() {
                 })()}
                 <DayTarget ends={list} hand={settings.hand} selEnd={list.some((e) => e.id === selEnd) ? selEnd : null} selShot={selShot} onShot={setSelShot} />
                 {list.map((e, i) => {
-                  const misses = e.shots.flatMap((s, k) => (s.hit ? [] : [`${k + 1}시 ${shotLabel(s, settings.grid, settings.hand)}`]));
+                  const set = setAfter(sets, i, list.length);
                   return (
-                    <div key={e.id} id={`end-${e.id}`} className={`end-block ${selEnd === e.id ? 'selected' : ''}`} role="button" tabIndex={0} aria-pressed={selEnd === e.id}
+                    <Fragment key={e.id}>
+                    <div id={`end-${e.id}`} className={`end-block ${selEnd === e.id ? 'selected' : ''}`} role="button" tabIndex={0} aria-pressed={selEnd === e.id}
                       onClick={() => toggle(e.id)} onKeyDown={(ev) => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggle(e.id); } }}>
-                      <EndLine end={e} index={i} showMeta={false} color={endColor(i)} />
-                      {/* 장비·태그와 고치기·삭제는 둘째 줄에 둔다. 첫 줄(시·몰기)이 길어도 버튼 자리가 늘 같다. */}
-                      <div className="end-sub">
-                        <span className="meta">{endMeta(e, gearName)}</span>
-                        <span className="end-acts" onClick={(ev) => ev.stopPropagation()}>
-                          <button className="act-btn" aria-label={`${i + 1}순 고치기`} title="고치기" onClick={() => { setEditId(e.id); location.hash = ''; }}>{PENCIL}</button>
-                          <ConfirmButton className="act-btn danger" label={TRASH} ariaLabel={`${i + 1}순 삭제`} confirmLabel="삭제" onConfirm={() => deleteEnd(e.id).then(() => toast('순을 삭제했습니다'))} />
-                        </span>
-                      </div>
-                      {misses.length > 0 && <div className="memo">{misses.join(', ')}</div>}
+                      {/* 시 표시와 장비를 한 줄에 (장비가 길면 말줄임). 고치기·삭제는 순을 눌러 고른 때만 아래에 */}
+                      <EndLine end={e} index={i} color={endColor(i)} />
+                      {selEnd === e.id && (
+                        <div className="end-sub">
+                          <span className="meta">{endMeta(e, gearName)}</span>
+                          <span className="end-acts" onClick={(ev) => ev.stopPropagation()}>
+                            <button className="act-btn" aria-label={`${i + 1}순 고치기`} title="고치기" onClick={() => { setEditId(e.id); location.hash = ''; }}>{PENCIL} 고치기</button>
+                            <ConfirmButton className="act-btn danger" label={TRASH} ariaLabel={`${i + 1}순 삭제`} confirmLabel="삭제" onConfirm={() => deleteEnd(e.id).then(() => toast('순을 삭제했습니다'))} />
+                          </span>
+                        </div>
+                      )}
                       {e.memo && <div className="memo">{e.memo}</div>}
                       {online && shareStateOf(e) && <div className="memo share-line"><ShareBadge end={e} /></div>}
                     </div>
+                    {set && <SetSum set={set} />}
+                    </Fragment>
                   );
                 })}
                 </>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endSets, missLean, weatherLean, byWeather, byWindDir, tempBand, monthlyStats, byBowAndRing, byGear, hitDistribution, missBreakdown, shotPositionRates, shotsAt, zoneCounts, summarize, weekStart, weeklyTrend, trendSeries } from './stats';
+import { endSets, setAfter, missLean, weatherLean, byWeather, byWindDir, tempBand, monthlyStats, byBowAndRing, byGear, hitDistribution, missBreakdown, shotPositionRates, shotsAt, zoneCounts, summarize, weekStart, weeklyTrend, trendSeries } from './stats';
 import { endsToCsv } from './csv';
 import { sampleData } from './sample';
 import { TH, TW, TX, TY, classifyTap } from './target';
@@ -161,5 +161,11 @@ describe('3순 묶음', () => {
       { from: 4, to: 5, ends: 2, hits: 5 },
     ]);
     expect(endSets([])).toEqual([]);
+  });
+  it('4순째부터 3순마다와 마지막 순 뒤에만 붙인다', () => {
+    const five = endSets([e(1), e(1), e(1), e(1), e(1)]);
+    expect([0, 1, 2, 3, 4].map((i) => setAfter(five, i, 5)?.to ?? null)).toEqual([null, null, 3, null, 5]);
+    const three = endSets([e(1), e(1), e(1)]);
+    expect(setAfter(three, 2, 3)).toBeNull();
   });
 });

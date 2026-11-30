@@ -262,3 +262,9 @@ export function endSets(ends: End[], size = ENDS_PER_SET): EndSet[] {
   }
   return out;
 }
+
+/** i번째 순 뒤에 붙일 3순 묶음 합계. 4순째부터, 3순(한 판)마다와 마지막 순 뒤에 붙인다 */
+export function setAfter(sets: EndSet[], i: number, total: number): EndSet | null {
+  if (total <= ENDS_PER_SET) return null;
+  return i % ENDS_PER_SET === ENDS_PER_SET - 1 || i === total - 1 ? sets[Math.floor(i / ENDS_PER_SET)] : null;
+}
