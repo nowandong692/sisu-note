@@ -744,3 +744,8 @@ nav.tabs .tab-icon .dot { position: absolute; top: -1px; right: -5px; width: 9px
 .vis-list li > div:first-child { display: flex; flex-direction: column; gap: 2px; flex: 1 1 110px; min-width: 0; }
 .vis-list .seg button { padding: 6px 10px; }
 .vis-hidden { line-height: 1.6; padding: 18px 8px; text-align: center; }
+/* 습사 오늘 기록: 3순(한 판)마다 붙는 묶음 합계 */
+.set-sum { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums;
+  padding: 2px 0 6px; margin-bottom: 2px; border-bottom: 1px dashed var(--line); color: var(--muted); }
+.set-sum b { color: var(--ink); font-size: 13px; }
+.today-list .set-sum:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
