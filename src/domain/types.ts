@@ -194,6 +194,11 @@ export interface Settings {
   rangePlace?: Place | null;
   /** 오늘 입력한 날씨. 날짜가 바뀌면 쓰지 않는다. */
   online?: OnlineProfile | null;
+  /**
+   * '모든 데이터 지우기'로 이 기기에서만 지운 장비. 서버 장비 백업에는 계속 넣어 두어
+   * 복구 코드·로그인으로 다시 불러올 수 있게 한다 (백업은 통째로 덮어쓰므로 빼면 서버에서도 사라진다).
+   */
+  heldGear?: Gear[];
   weather?: (Weather & {
     date: string;
     /** 날씨 서비스에서 마지막으로 불러온 시각 (ms) */
