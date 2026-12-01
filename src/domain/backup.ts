@@ -4,11 +4,13 @@ import { SAMPLE_PREFIX } from './sample';
 /**
  * 장비·설정 백업 (서버의 backups 표, 012_backup.sql).
  * 휴대폰 브라우저가 저장소를 비워도 복구 코드로 장비와 설정을 되찾게 한다.
- * 이 기기에만 의미가 있는 것(랭킹 열쇠와 올리기 대기열, 오늘 날씨, 댓글 읽음 표시)과 예시 데이터는 올리지 않는다.
+ * 이 기기에만 의미가 있는 것(랭킹 열쇠와 올리기 대기열, 오늘 날씨)과 예시 데이터는 올리지 않는다.
+ * 댓글·반응을 어디까지 봤는지(commentSeen, reactionSeen)는 올린다. 브라우저 저장소를 비우고 복구해도
+ * 이미 본 댓글이 다시 "새 댓글"로 뜨지 않게 한다.
  */
 export const BACKUP_SETTING_KEYS = [
   'club', 'dans', 'title', 'rankHistory', 'memoTags', 'lastShare', 'appearance', 'hand', 'grid',
-  'current', 'ranges', 'currentRange', 'currentRangeManual',
+  'current', 'ranges', 'currentRange', 'currentRangeManual', 'commentSeen', 'reactionSeen',
 ] as const satisfies readonly (keyof Settings)[];
 
 type BackupSettings = Partial<Pick<Settings, (typeof BACKUP_SETTING_KEYS)[number]>>;
@@ -18,6 +20,9 @@ export interface Backup {
   gear: Gear[];
   settings: BackupSettings;
 }
+
+/** 서버에서 받은 '어디까지 봤는지' 값 (이상하면 0) */
+export const seenNumber = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : 0);
 
 const isSample = (id: string | null | undefined) => !!id && id.startsWith(SAMPLE_PREFIX);
 
@@ -91,6 +96,13 @@ export function mergeBackup(local: { gear: Gear[]; ends: End[]; settings: Settin
     const have = new Set((cur.ranges ?? []).map((r) => r.id));
     const more: Range[] = (s.ranges ?? []).filter((r) => !have.has(r.id));
     if (more.length) patch.ranges = [...(cur.ranges ?? []), ...more];
+  }
+
+  // 어디까지 봤는지는 더 멀리 본 쪽을 쓴다 (기기마다 본 만큼이 달라도 본 댓글이 다시 새것이 되지 않게)
+  for (const k of ['commentSeen', 'reactionSeen'] as const) {
+    const v = seenNumber(s[k]);
+    if (v > (cur[k] ?? 0)) patch[k] = v;
+    else if (fresh) delete patch[k];
   }
 
   const base = fresh ? { bow: null, ring: null, arrow: null, string: null } : cur.current;

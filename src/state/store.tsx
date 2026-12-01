@@ -15,7 +15,7 @@ import { newId, today } from '../domain/util';
 import { pastBase } from '../domain/backfill';
 import { sameGear, type EndGear } from '../domain/endGear';
 import { cleanNickname } from '../domain/nickname';
-import { asBackup, holdGear, makeBackup, mergeBackup } from '../domain/backup';
+import { asBackup, holdGear, makeBackup, mergeBackup, seenNumber } from '../domain/backup';
 import { RECORD_BATCH, changedRecordIds, mergeRecords, recordIdsOf, splitRecordQueue, type RankedEnd } from '../domain/recordBackup';
 import type { Repository } from '../storage/repository';
 
@@ -749,6 +749,8 @@ export function StoreProvider({ repo, children }: { repo: Repository; children: 
         rankHistory: patch.rankHistory ?? {},
         // 남겨 둔 장비는 되살린 장비로 돌아왔다. 다른 복구 코드면 예전 닉네임의 장비이므로 이 백업에 섞지 않는다
         heldGear: prevOnline?.key === key ? (settingsRef.current.heldGear ?? []).filter((g) => !merged?.gear.some((x) => x.id === g.id)) : undefined,
+        // 댓글·반응을 어디까지 봤는지도 닉네임마다 다르다. 다른 복구 코드면 이 기기 값 대신 백업 값을 쓴다
+        ...(prevOnline?.key && prevOnline.key !== key ? { commentSeen: seenNumber(backup?.settings.commentSeen) || undefined, reactionSeen: seenNumber(backup?.settings.reactionSeen) || undefined } : {}),
         // 공개 범위는 서버에 둔 값을 따른다. 다른 복구 코드면 이 기기 값을 지우고 서버에서 받아 온다
         ...(prevOnline?.key === key ? {} : { visibility: undefined }),
         // 다른 기기에서 쓰던 소속을 이어받는다 (이 기기에 소속이 없을 때만)

@@ -78,4 +78,24 @@ describe('장비·설정 백업', () => {
     expect(mergeBackup({ gear: [bow], ends: [end], settings: DEFAULT_SETTINGS }, makeBackup([newer], DEFAULT_SETTINGS)).gear).toEqual([newer]);
     expect(mergeBackup({ gear: [newer], ends: [end], settings: DEFAULT_SETTINGS }, makeBackup([bow], DEFAULT_SETTINGS)).added).toEqual([]);
   });
+
+  it('댓글·반응을 어디까지 봤는지도 올리고, 저장소를 비운 기기에 되살린다', () => {
+    const b = makeBackup([bow], { ...mine, commentSeen: 42, reactionSeen: 7 });
+    expect(b.settings.commentSeen).toBe(42);
+    expect(b.settings.reactionSeen).toBe(7);
+    const r = mergeBackup({ gear: [], ends: [], settings: DEFAULT_SETTINGS }, asBackup(JSON.parse(JSON.stringify(b)))!);
+    expect(r.patch.commentSeen).toBe(42);
+    expect(r.patch.reactionSeen).toBe(7);
+  });
+
+  it('어디까지 봤는지는 더 멀리 본 쪽을 쓴다', () => {
+    const b = asBackup({ v: 1, gear: [], settings: { commentSeen: 42, reactionSeen: 3 } })!;
+    const r = mergeBackup({ gear: [bow], ends: [end], settings: { ...mine, commentSeen: 10, reactionSeen: 9 } }, b);
+    expect(r.patch.commentSeen).toBe(42);
+    expect(r.patch).not.toHaveProperty('reactionSeen');
+    // 저장소가 빈 기기라도 이 기기가 더 멀리 봤으면 그대로 둔다. 이상한 값은 무시한다
+    const fresh = mergeBackup({ gear: [], ends: [], settings: { ...DEFAULT_SETTINGS, commentSeen: 50 } }, asBackup({ v: 1, gear: [], settings: { commentSeen: 42, reactionSeen: 'x' } })!);
+    expect(fresh.patch).not.toHaveProperty('commentSeen');
+    expect(fresh.patch).not.toHaveProperty('reactionSeen');
+  });
 });
