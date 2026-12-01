@@ -585,7 +585,8 @@ button.link { background: none; border: none; padding: 0; color: var(--hong); fo
 .comment-form { display: flex; flex-direction: column; gap: 6px; }
 .comment-form textarea { background: var(--surface); }
 nav.tabs .tab-icon { position: relative; display: inline-flex; }
-nav.tabs .tab-icon .dot { position: absolute; top: -1px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--hong); border: 2px solid var(--surface); }
+/* 새 알림 수: 아이콘 오른쪽 위에 작은 빨간 숫자 */
+nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px); min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--hong); color: #fff; border: 1.5px solid var(--surface); font-size: 10px; font-weight: 700; font-style: normal; line-height: 13px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sm-actions { align-items: center; }
 .reactions { display: flex; flex-wrap: wrap; gap: 4px; }
 .react-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 30px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; white-space: nowrap; line-height: 1; cursor: pointer; }

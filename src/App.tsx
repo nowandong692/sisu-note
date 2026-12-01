@@ -139,6 +139,9 @@ export default function App({ loginReturn = null }: { loginReturn?: LoginReturn 
   /** 저장하면 같은 활터·전체에 새로 공개되는 경우 (한 번 확인받는다) */
   const leaveShare = store.editSaver.current?.share ?? null;
 
+  /** 활쏜얘기 탭에 숫자로 보이는 새 알림 수 (새 댓글 + 새 반응) */
+  const newsCount = store.commentNews.unread + store.reactionNews.unread;
+
   const firstRun = store.loaded && !store.ends.length && !store.gear.length;
   const sampleCount = useMemo(() => sampleEndIds(store.ends).size, [store.ends]);
 
@@ -194,7 +197,7 @@ export default function App({ loginReturn = null }: { loginReturn?: LoginReturn 
         <div className="in">
           {TABS.map(([t, label]) => (
             <button key={t} className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => go(t)}>
-              <span className="tab-icon">{ICONS[t]}{t === 'talk' && store.commentNews.unread + store.reactionNews.unread > 0 && <i className="dot" aria-label={newsText(store.commentNews.unread, store.reactionNews.unread)} />}</span>{label}
+              <span className="tab-icon">{ICONS[t]}{t === 'talk' && newsCount > 0 && <i className="badge" aria-label={newsText(store.commentNews.unread, store.reactionNews.unread)}>{newsCount > 99 ? '99+' : newsCount}</i>}</span>{label}
             </button>
           ))}
         </div>
