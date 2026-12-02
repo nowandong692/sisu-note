@@ -146,7 +146,7 @@ export function LogScreen() {
         /** 공개 중인 하루 메모를 고쳤지만 아직 공개를 확인하지 않은 글 */
         const draft = dayDraft(date);
         const h = list.reduce((a, e) => a + hitsOf(e), 0);
-        const bows = [...new Set(list.map((e) => gearName(e.bowId)))].join(', ');
+        const bows = [...new Set(list.map((e) => gearName(e.bowId)))];
         const where = [...new Set(list.flatMap((e) => (e.rangeId ? [rangeName(e.rangeId)] : [])))].join(', ');
         const isOpen = !!open[date];
         return (
@@ -193,7 +193,7 @@ export function LogScreen() {
                   );
                 })()}
                 {/* 장비는 접힌 줄에 두지 않고 펼친 상세에서만 */}
-                {bows && <div className="weather-line">장비 {bows}</div>}
+                {bows.length > 0 && <div className="weather-line">장비{bows.map((b) => <div key={b} className="seg-line">{b}</div>)}</div>}
                 <DayTarget ends={list} hand={settings.hand} selEnd={list.some((e) => e.id === selEnd) ? selEnd : null} selShot={selShot} onShot={setSelShot} />
                 {list.map((e, i) => {
                   const set = setAfter(sets, i, list.length);
