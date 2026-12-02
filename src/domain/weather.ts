@@ -28,6 +28,27 @@ export function weatherLabel(w: Weather | null | undefined): string {
 export const BEARINGS: [number, string][] = [[0, '북'], [45, '북동'], [90, '동'], [135, '남동'], [180, '남'], [225, '남서'], [270, '서'], [315, '북서']];
 
 /** WMO 날씨 코드 → 맑음·구름·흐림·비·눈 */
+/**
+ * 하루 순(쏜 차례대로)을 날씨별로 묶는다. 같은 날씨가 다시 오면 같은 묶음에 순 번호를 더한다.
+ * 순 번호는 1부터, 이어지는 번호는 범위로 적는다 (예: "1~3, 5순"). 날씨를 남기지 않은 순은 뺀다.
+ */
+export function weatherByEnds(ends: { weather?: Weather | null }[]): { label: string; ends: string }[] {
+  const groups = new Map<string, number[]>();
+  ends.forEach((e, i) => {
+    const label = weatherLabel(e.weather);
+    if (label) groups.set(label, [...(groups.get(label) ?? []), i + 1]);
+  });
+  return [...groups].map(([label, nums]) => {
+    const parts: string[] = [];
+    for (let i = 0; i < nums.length; i++) {
+      const from = nums[i];
+      while (i + 1 < nums.length && nums[i + 1] === nums[i] + 1) i++;
+      parts.push(from === nums[i] ? `${from}` : `${from}~${nums[i]}`);
+    }
+    return { label, ends: `${parts.join(', ')}순` };
+  });
+}
+
 export function skyFromCode(code: number): Sky {
   if (code <= 1) return '맑음';
   if (code === 2) return '구름';

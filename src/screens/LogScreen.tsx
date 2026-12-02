@@ -6,7 +6,7 @@ import { NOTE, PENCIL, TRASH } from '../components/icons';
 import { DayMemoField } from '../components/DayMemoField';
 import { ConfirmButton, toast } from '../components/ui';
 import { endSets, hitsOf, setAfter } from '../domain/stats';
-import { weatherLabel } from '../domain/weather';
+import { weatherByEnds } from '../domain/weather';
 import { dayOffset, formatDate, today } from '../domain/util';
 import type { End, Hand } from '../domain/types';
 import { useStore } from '../state/store';
@@ -183,12 +183,12 @@ export function LogScreen() {
                   );
                 })()}
                 {(() => {
-                  const ws = [...new Set(list.map((e) => weatherLabel(e.weather)).filter(Boolean))];
-                  // 라벨 다음 줄부터 날씨. 바뀐 날은 화살표 뒤에서 줄을 바꿔 다음 날씨를 다음 줄에
+                  // 라벨 다음 줄부터 날씨마다 한 줄, 그 날씨에 쏜 순 번호를 앞에
+                  const ws = weatherByEnds(list);
                   return ws.length > 0 && (
                     <div className="weather-line">
                       날씨
-                      {ws.map((w, i) => <div key={w} className="seg-line">{w}{i < ws.length - 1 && ' →'}</div>)}
+                      {ws.map((w) => <div key={w.label} className="seg-line"><span className="wx-ends">{w.ends}</span> {w.label}</div>)}
                     </div>
                   );
                 })()}

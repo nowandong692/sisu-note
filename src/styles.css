@@ -754,3 +754,4 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 /* 기록 탭: 순 한 줄에 시 표시와 장비 */
 .end-block .end-line { gap: 8px; }
 .end-block .end-line .idx { width: auto; }
+.weather-line .wx-ends { color: var(--ink); font-variant-numeric: tabular-nums; }

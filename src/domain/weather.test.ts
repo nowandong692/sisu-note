@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMetNo, parseWttr, relativeWindDir, skyFromCode, toWeather, weatherLabel, windLevelFromSpeed } from './weather';
+import { weatherByEnds, parseMetNo, parseWttr, relativeWindDir, skyFromCode, toWeather, weatherLabel, windLevelFromSpeed } from './weather';
 
 describe('날씨 불러오기', () => {
   it('날씨 코드와 풍속을 앱의 선택지로 바꾼다', () => {
@@ -30,5 +30,18 @@ describe('날씨 불러오기', () => {
     const wttr = { current_condition: [{ temp_C: '-3', windspeedKmph: '11', winddirDegree: '270', weatherCode: '326' }] };
     expect(toWeather(parseWttr(wttr), null)).toMatchObject({ sky: '눈', temp: -3, wind: '약함', windSpeed: 3.1 });
     expect(skyFromCode(parseMetNo({ properties: { timeseries: [{ data: { instant: { details: { air_temperature: 1, wind_speed: 0, wind_from_direction: 0 } }, next_1_hours: { summary: { symbol_code: 'partlycloudy_night' } } } }] } }).code)).toBe('구름');
+  });
+});
+
+describe('weatherByEnds', () => {
+  const w = (sky: '맑음' | '흐림' | null) => ({ weather: sky ? { sky, temp: null, wind: null, windDir: null } : null });
+  it('날씨별로 쏜 순 번호를 묶고 이어지는 번호는 범위로', () => {
+    expect(weatherByEnds([w('맑음'), w('맑음'), w('맑음'), w('흐림'), w('맑음'), w(null)])).toEqual([
+      { label: '맑음', ends: '1~3, 5순' },
+      { label: '흐림', ends: '4순' },
+    ]);
+  });
+  it('날씨가 없으면 빈 목록', () => {
+    expect(weatherByEnds([w(null), {}])).toEqual([]);
   });
 });
