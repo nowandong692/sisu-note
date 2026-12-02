@@ -6,7 +6,7 @@ import { NOTE, PENCIL, TRASH } from '../components/icons';
 import { DayMemoField } from '../components/DayMemoField';
 import { ConfirmButton, toast } from '../components/ui';
 import { endSets, hitsOf, setAfter } from '../domain/stats';
-import { weatherLabel } from '../domain/weather';
+import { daySky, weatherLabel } from '../domain/weather';
 import { dayOffset, formatDate, today } from '../domain/util';
 import type { End, Hand } from '../domain/types';
 import { useStore } from '../state/store';
@@ -149,10 +149,12 @@ export function LogScreen() {
         const bows = [...new Set(list.map((e) => gearName(e.bowId)))].join(', ');
         const where = [...new Set(list.flatMap((e) => (e.rangeId ? [rangeName(e.rangeId)] : [])))].join(', ');
         const isOpen = !!open[date];
+        /** 접힌 줄에는 장소 옆에 그날 대표 날씨 하나만 */
+        const head = [where, daySky(list)].filter(Boolean).join(' · ');
         return (
           <div className="session" key={date}>
             <button aria-expanded={isOpen} onClick={() => setOpen({ ...open, [date]: !isOpen })}>
-              <span><span className="d">{formatDate(date)}</span> <span className="muted small">{where ? `${where} · ` : ''}{bows}</span></span>
+              <span><span className="d">{formatDate(date)}</span> {head && <span className="muted small">{head}</span>}</span>
               <span className="s">{(memo || draft) && <span className="day-memo-mark" aria-label="하루 메모 있음" title="하루 메모">{NOTE}</span>}{list.length ? `${list.length}순 ${h}중 · ${Math.round((h / (list.length * 5)) * 100)}%` : '메모만'}</span>
             </button>
             {isOpen && (
@@ -182,8 +184,16 @@ export function LogScreen() {
                 })()}
                 {(() => {
                   const ws = [...new Set(list.map((e) => weatherLabel(e.weather)).filter(Boolean))];
-                  return ws.length > 0 && <div className="weather-line">날씨 {ws.join(' → ')}</div>;
+                  // 날씨가 바뀐 날: 화살표 뒤에서 줄을 바꿔 바뀐 날씨를 다음 줄에
+                  return ws.length > 0 && (
+                    <div className="weather-line">
+                      날씨 {ws[0]}{ws.length > 1 && ' →'}
+                      {ws.slice(1).map((w, i) => <div key={w} className="seg-line">{w}{i < ws.length - 2 && ' →'}</div>)}
+                    </div>
+                  );
                 })()}
+                {/* 장비는 접힌 줄에 두지 않고 펼친 상세에서만 */}
+                {bows && <div className="weather-line">장비 {bows}</div>}
                 <DayTarget ends={list} hand={settings.hand} selEnd={list.some((e) => e.id === selEnd) ? selEnd : null} selShot={selShot} onShot={setSelShot} />
                 {list.map((e, i) => {
                   const set = setAfter(sets, i, list.length);
