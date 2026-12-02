@@ -6,7 +6,7 @@ import { NOTE, PENCIL, TRASH } from '../components/icons';
 import { DayMemoField } from '../components/DayMemoField';
 import { ConfirmButton, toast } from '../components/ui';
 import { endSets, hitsOf, setAfter } from '../domain/stats';
-import { weatherLabel } from '../domain/weather';
+import { daySky, weatherLabel } from '../domain/weather';
 import { dayOffset, formatDate, today } from '../domain/util';
 import type { End, Hand } from '../domain/types';
 import { useStore } from '../state/store';
@@ -149,10 +149,12 @@ export function LogScreen() {
         const bows = [...new Set(list.map((e) => gearName(e.bowId)))].join(', ');
         const where = [...new Set(list.flatMap((e) => (e.rangeId ? [rangeName(e.rangeId)] : [])))].join(', ');
         const isOpen = !!open[date];
+        /** 접힌 줄에는 장소 옆에 그날 대표 날씨 하나만 */
+        const head = [where, daySky(list)].filter(Boolean).join(' · ');
         return (
           <div className="session" key={date}>
             <button aria-expanded={isOpen} onClick={() => setOpen({ ...open, [date]: !isOpen })}>
-              <span><span className="d">{formatDate(date)}</span> {where && <span className="muted small">{where}</span>}</span>
+              <span><span className="d">{formatDate(date)}</span> {head && <span className="muted small">{head}</span>}</span>
               <span className="s">{(memo || draft) && <span className="day-memo-mark" aria-label="하루 메모 있음" title="하루 메모">{NOTE}</span>}{list.length ? `${list.length}순 ${h}중 · ${Math.round((h / (list.length * 5)) * 100)}%` : '메모만'}</span>
             </button>
             {isOpen && (
