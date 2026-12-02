@@ -28,18 +28,6 @@ export function weatherLabel(w: Weather | null | undefined): string {
 export const BEARINGS: [number, string][] = [[0, '북'], [45, '북동'], [90, '동'], [135, '남동'], [180, '남'], [225, '남서'], [270, '서'], [315, '북서']];
 
 /** WMO 날씨 코드 → 맑음·구름·흐림·비·눈 */
-/**
- * 하루 대표 날씨: 그날 순에 남긴 하늘 상태 중 가장 많은 것 (같으면 먼저 남긴 것).
- * 하늘 상태를 남긴 순이 없으면 null.
- */
-export function daySky(ends: { weather?: Weather | null }[]): Sky | null {
-  const count = new Map<Sky, number>();
-  for (const e of ends) if (e.weather?.sky) count.set(e.weather.sky, (count.get(e.weather.sky) ?? 0) + 1);
-  let best: Sky | null = null;
-  for (const [k, n] of count) if (best == null || n > count.get(best)!) best = k;
-  return best;
-}
-
 export function skyFromCode(code: number): Sky {
   if (code <= 1) return '맑음';
   if (code === 2) return '구름';

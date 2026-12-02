@@ -6,7 +6,7 @@ import { NOTE, PENCIL, TRASH } from '../components/icons';
 import { DayMemoField } from '../components/DayMemoField';
 import { ConfirmButton, toast } from '../components/ui';
 import { endSets, hitsOf, setAfter } from '../domain/stats';
-import { daySky, weatherLabel } from '../domain/weather';
+import { weatherLabel } from '../domain/weather';
 import { dayOffset, formatDate, today } from '../domain/util';
 import type { End, Hand } from '../domain/types';
 import { useStore } from '../state/store';
@@ -149,12 +149,10 @@ export function LogScreen() {
         const bows = [...new Set(list.map((e) => gearName(e.bowId)))].join(', ');
         const where = [...new Set(list.flatMap((e) => (e.rangeId ? [rangeName(e.rangeId)] : [])))].join(', ');
         const isOpen = !!open[date];
-        /** 접힌 줄에는 장소 옆에 그날 대표 날씨 하나만 */
-        const head = [where, daySky(list)].filter(Boolean).join(' · ');
         return (
           <div className="session" key={date}>
             <button aria-expanded={isOpen} onClick={() => setOpen({ ...open, [date]: !isOpen })}>
-              <span><span className="d">{formatDate(date)}</span> {head && <span className="muted small">{head}</span>}</span>
+              <span><span className="d">{formatDate(date)}</span> {where && <span className="muted small">{where}</span>}</span>
               <span className="s">{(memo || draft) && <span className="day-memo-mark" aria-label="하루 메모 있음" title="하루 메모">{NOTE}</span>}{list.length ? `${list.length}순 ${h}중 · ${Math.round((h / (list.length * 5)) * 100)}%` : '메모만'}</span>
             </button>
             {isOpen && (
@@ -173,22 +171,24 @@ export function LogScreen() {
                 {list.length > 0 && <>
                 {(() => {
                   const segs = daySegments(list);
-                  if (segs.length === 1) return <div className="weather-line">습사 시간 {spanLabel(segs[0].span)}</div>;
+                  // 라벨 다음 줄에 시간
+                  if (segs.length === 1) return <div className="weather-line">습사 시간<div className="seg-line">{spanLabel(segs[0].span)}</div></div>;
                   // 두 활터 이상을 오간 날: 활터마다 따로 재서 더한다 (이동 시간은 빼고)
                   return (
                     <div className="weather-line">
-                      습사 시간 {formatDuration(dayMinutes(list))} <span className="muted">(활터별 합)</span>
+                      습사 시간
+                      <div className="seg-line">{formatDuration(dayMinutes(list))} (활터별 합)</div>
                       {segs.map((g) => <div key={g.ends[0].id} className="seg-line">{g.rangeId ? rangeName(g.rangeId) : '활터 미지정'} {spanLabel(g.span)}</div>)}
                     </div>
                   );
                 })()}
                 {(() => {
                   const ws = [...new Set(list.map((e) => weatherLabel(e.weather)).filter(Boolean))];
-                  // 날씨가 바뀐 날: 화살표 뒤에서 줄을 바꿔 바뀐 날씨를 다음 줄에
+                  // 라벨 다음 줄부터 날씨. 바뀐 날은 화살표 뒤에서 줄을 바꿔 다음 날씨를 다음 줄에
                   return ws.length > 0 && (
                     <div className="weather-line">
-                      날씨 {ws[0]}{ws.length > 1 && ' →'}
-                      {ws.slice(1).map((w, i) => <div key={w} className="seg-line">{w}{i < ws.length - 2 && ' →'}</div>)}
+                      날씨
+                      {ws.map((w, i) => <div key={w} className="seg-line">{w}{i < ws.length - 1 && ' →'}</div>)}
                     </div>
                   );
                 })()}
