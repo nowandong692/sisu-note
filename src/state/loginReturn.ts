@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from '../components/ui';
 import { restoreMessage } from '../domain/recordBackup';
 import { LOGINS_CHANGED as CHANGED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, type LoginReturn } from '../platform/login';
-import { loginWithGoogleToken, promptGoogleAuto } from '../platform/googleAuto';
+import { loadGoogle, loginWithGoogleToken, promptGoogleAuto } from '../platform/googleAuto';
 import { OnlineError, onlineAvailable } from '../platform/online';
 import { useStore } from './store';
 
@@ -46,6 +46,20 @@ export function useLoginReturn(ret: LoginReturn | null): string | null {
 }
 
 const AUTO_TRIED = 'sisu-google-auto-tried';
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 구글 클라이언트 번호. 기록을 지운 직후 첫 접속은 서버 응답이 늦거나 한 번 끊기기 쉬워서,
+ * 한 번 실패했다고 자동 로그인을 통째로 건너뛰지 않도록 몇 번 더 물어본다.
+ */
+async function googleClientId(): Promise<string | null> {
+  for (const wait of [0, 1500, 4000]) {
+    if (wait) await sleep(wait);
+    const google = (await loginProviders()).find((p) => p.provider === 'google');
+    if (google) return google.client_id;
+  }
+  return null;
+}
 /** 앱을 연 뒤 한 번만 (개발 모드에서 효과가 두 번 돌아도 한 번) */
 let autoStarted = false;
 let autoCancel: (() => void) | null = null;
@@ -65,13 +79,15 @@ export function useGoogleAutoLogin(skip: boolean): string | null {
     // 그사이 순을 저장했거나 다른 방법으로 이어 쓰게 됐으면 구글 창을 거둔다
     if (!fresh) { autoCancel?.(); autoCancel = null; return; }
     if (skip || autoStarted || !onlineAvailable() || !navigator.onLine) return;
-    try { if (sessionStorage.getItem(AUTO_TRIED)) return; sessionStorage.setItem(AUTO_TRIED, '1'); } catch { /* 그대로 한 번 해 본다 */ }
+    try { if (sessionStorage.getItem(AUTO_TRIED)) return; } catch { /* 그대로 한 번 해 본다 */ }
     autoStarted = true;
     void (async () => {
-      const google = (await loginProviders()).find((p) => p.provider === 'google');
-      if (!google) return;
+      // 구글 스크립트는 서버 응답을 기다리지 않고 같이 불러 둔다 (창이 늦게 떠서 놓치는 일을 줄인다)
+      void loadGoogle().catch(() => { /* 아래에서 다시 부른다 */ });
+      const clientId = await googleClientId();
+      if (!clientId) { autoStarted = false; return; } // 서버에 못 닿았으면 이 탭에서 다음에 다시 해 본다
       try {
-        autoCancel = await promptGoogleAuto(google.client_id, (credential) => {
+        autoCancel = await promptGoogleAuto(clientId, (credential) => {
           autoCancel = null;
           void (async () => {
             setBusy('구글 계정으로 기록을 찾는 중…');
@@ -87,7 +103,9 @@ export function useGoogleAutoLogin(skip: boolean): string | null {
             }
           })();
         });
-      } catch { /* 구글 스크립트를 못 불러오면 버튼으로 로그인하면 된다 */ }
+        // 구글 창을 실제로 띄운 뒤에만 "이 탭에서 해 봤다"로 적는다
+        try { sessionStorage.setItem(AUTO_TRIED, '1'); } catch { /* 없어도 autoStarted로 한 번만 */ }
+      } catch { autoStarted = false; /* 구글 스크립트를 못 불러오면 버튼으로 로그인하면 된다 */ }
     })();
   }, [skip, fresh]);
   return busy;
