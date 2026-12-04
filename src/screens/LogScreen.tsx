@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { RestorePrompt } from '../components/RestorePrompt';
 import { Sheet } from '../components/ui';
 import { Target, type Mark } from '../components/Target';
 import { PeriodPicker, periodBounds, type Period } from '../components/PeriodPicker';
@@ -128,7 +129,14 @@ export function LogScreen() {
   if (view === 'memo') return <>{viewSwitch}<MemoView onJump={jump} onJumpDay={jumpDay} /></>;
 
   if (!allDates.length) {
-    return <section className="card"><div className="empty">아직 기록이 없습니다. 습사 탭에서 첫 순을 저장해 보세요.</div><div className="row">{addButton}</div>{pickSheet}</section>;
+    return (
+      <section className="card">
+        <div className="empty">아직 기록이 없습니다. 습사 탭에서 첫 순을 저장해 보세요.</div>
+        <div className="row">{addButton}</div>
+        <RestorePrompt text="브라우저 데이터를 지워서 기록이 사라졌다면, 랭킹에 참여했던 닉네임으로 로그인하거나 복구 코드를 넣어 순 기록과 메모를 되살릴 수 있습니다." />
+        {pickSheet}
+      </section>
+    );
   }
 
   return (
