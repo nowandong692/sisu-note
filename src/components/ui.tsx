@@ -129,15 +129,18 @@ export function HelpButton({ title, children }: { title: string; children: React
 /**
  * 카드 제목과 (i) 버튼. 누르면 제목 아래에 설명을 펼치고, 다시 누르면 접는다.
  * aside(기간 전환 같은 버튼)가 있으면 (i)는 제목 글자 바로 오른쪽에, aside는 줄 맨 오른쪽에 둔다.
+ * infoEnd면 (i)를 줄 맨 오른쪽에 두고 aside는 그 왼쪽에 둔다.
  */
-export function InfoTitle({ title, children, as: H = 'h2', aside }: { title: string; children: ReactNode; as?: 'h2' | 'h3' | 'label'; aside?: ReactNode }) {
+export function InfoTitle({ title, children, as: H = 'h2', aside, infoEnd }: { title: string; children: ReactNode; as?: 'h2' | 'h3' | 'label'; aside?: ReactNode; infoEnd?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const btn = <button className={`act-btn ${open ? 'on' : ''}`} aria-label={`${title} 설명`} aria-expanded={open} aria-controls={id} title="설명" onClick={() => setOpen((v) => !v)}>{INFO}</button>;
   return (
     <>
       <div className="row between">
-        {aside !== undefined ? <><div className="info-title-main"><H>{title}</H>{btn}</div>{aside}</> : <><H>{title}</H>{btn}</>}
+        {aside === undefined ? <><H>{title}</H>{btn}</>
+          : infoEnd ? <><H>{title}</H><div className="info-title-main end">{aside}{btn}</div></>
+          : <><div className="info-title-main"><H>{title}</H>{btn}</div>{aside}</>}
       </div>
       {open && <div id={id} className="small muted">{children}</div>}
     </>

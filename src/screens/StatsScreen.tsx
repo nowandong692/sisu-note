@@ -302,7 +302,7 @@ function SpreadCard({ ends, hand }: { ends: End[]; hand: Hand }) {
   const hasZones = zones.some((z) => z > 0);
   return (
     <section className="card">
-      <InfoTitle title="탄착 분포" aside={at != null && <span className="small muted">{shots.length}순 중 {hits}중 ({Math.round((hits / (shots.length || 1)) * 100)}%)</span>}>
+      <InfoTitle title="탄착 분포" infoEnd aside={at != null && <span className="small muted">{shots.length}순 중 {hits}중 ({Math.round((hits / (shots.length || 1)) * 100)}%)</span>}>
         파란 점은 관중, 회색 점은 불입니다.{at != null && ` 각 순의 ${at + 1}번째 화살만 보여 줍니다.`}{hasZones && ' 과녁 칸의 숫자는 칸 위치를 남긴 관중 중 그 칸에 맞은 비율입니다.'}
       </InfoTitle>
       <div className="seg shot-seg" role="group" aria-label="탄착 분포 시 선택">

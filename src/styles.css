@@ -811,3 +811,4 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 .info-toggle-row > .small:empty { display: none; }
 /* 제목 줄에 다른 버튼이 있을 때: ⓘ는 제목 글자 바로 오른쪽 */
 .info-title-main { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.info-title-main.end { margin-left: auto; }
