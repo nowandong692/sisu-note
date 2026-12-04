@@ -59,8 +59,8 @@ export default function App({ loginReturn = null }: { loginReturn?: LoginReturn 
   const skipGuardBack = useRef(false);
   const look = store.settings.appearance;
   useEffect(() => {
-    if (store.loaded) applyAppearance(look?.mode, look?.palette);
-  }, [store.loaded, look?.mode, look?.palette]);
+    if (store.loaded) applyAppearance(look?.mode, look?.palette, look?.text);
+  }, [store.loaded, look?.mode, look?.palette, look?.text]);
 
   const show = (t: Tab) => {
     if (t === tabRef.current) return;

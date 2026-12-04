@@ -210,8 +210,8 @@ function Row({ r, kind, onOpen }: { r: RankRow; kind: Kind; onOpen: () => void }
         </span>
         <span className="score">
           {kind === 'hits'
-            ? <><b>{fmt1(r.per15)}중</b><span className="small muted"> · {r.ends}순</span></>
-            : <><b>{r.ends}순</b><span className="small muted"> · 관중 {r.hits}</span></>}
+            ? <><b>{fmt1(r.per15)}중</b><span className="small muted"><span className="score-sep"> · </span>{r.ends}순</span></>
+            : <><b>{r.ends}순</b><span className="small muted"><span className="score-sep"> · </span>관중 {r.hits}</span></>}
         </span>
         <span className="chev" aria-hidden="true">›</span>
       </button>

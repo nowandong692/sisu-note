@@ -302,7 +302,7 @@ function SpreadCard({ ends, hand }: { ends: End[]; hand: Hand }) {
         <h2>탄착 분포</h2>
         {at != null && <span className="small muted">{shots.length}순 중 {hits}중 ({Math.round((hits / (shots.length || 1)) * 100)}%)</span>}
       </div>
-      <div className="seg" role="group" aria-label="탄착 분포 시 선택">
+      <div className="seg shot-seg" role="group" aria-label="탄착 분포 시 선택">
         {[null, ...Array.from({ length: SHOTS_PER_END }, (_, i) => i)].map((i) => (
           <button key={i ?? 'all'} className={at === i ? 'on' : ''} aria-pressed={at === i} onClick={() => setAt(i)}>{i == null ? '전체' : `${i + 1}시`}</button>
         ))}

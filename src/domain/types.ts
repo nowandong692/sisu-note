@@ -148,6 +148,8 @@ export interface OnlineProfile {
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type Palette = 'hong' | 'meok' | 'cheongja' | 'dancheong';
+/** 글자 크기 단계. 1이 기본, 2·3은 더 크게 */
+export type TextSize = 1 | 2 | 3;
 export const PALETTES: { id: Palette; name: string; desc: string }[] = [
   { id: 'hong', name: '홍심', desc: '붉은 홍심색' },
   { id: 'meok', name: '먹', desc: '먹과 한지' },
@@ -177,8 +179,8 @@ export interface Settings {
   visibility?: Visibility;
   /** 내 메모 태그 목록 (없으면 기본 태그 MEMO_TAGS) */
   memoTags?: string[];
-  /** 화면 밝기와 색 테마 (없으면 기기 설정 따라, 홍심) */
-  appearance?: { mode: ThemeMode; palette: Palette };
+  /** 화면 밝기, 색 테마, 글자 크기 (없으면 기기 설정 따라, 홍심, 1단계) */
+  appearance?: { mode: ThemeMode; palette: Palette; text?: TextSize };
   hand: Hand;
   grid: boolean;
   current: { bow: string | null; ring: string | null; arrow: string | null; string?: string | null };
