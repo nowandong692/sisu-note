@@ -12,6 +12,7 @@ import { applyAppearance } from './platform/theme';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SharedMemosView } from './screens/SharedMemosView';
 import { ShareNotice } from './components/SharePicker';
+import { TextSizeWelcome } from './components/TextSizeWelcome';
 import { SHARE_LABEL } from './domain/sharedMemo';
 import { useGoogleAutoLogin, useLoginReturn } from './state/loginReturn';
 import type { LoginReturn } from './platform/login';
@@ -143,6 +144,9 @@ export default function App({ loginReturn = null }: { loginReturn?: LoginReturn 
   const newsCount = store.commentNews.unread + store.reactionNews.unread;
 
   const firstRun = store.loaded && !store.ends.length && !store.gear.length;
+  /** 처음 온 사람(기록·장비·랭킹 참여가 없고 글자 크기를 정한 적 없음)에게 한 번만 글자 크기를 묻는다. 앱이 뜰 때 한 번만 정한다 */
+  const [askText, setAskText] = useState<boolean | null>(null);
+  if (askText === null && store.loaded) setAskText(firstRun && store.settings.appearance?.text == null && !store.settings.online && !loginReturn);
   const sampleCount = useMemo(() => sampleEndIds(store.ends).size, [store.ends]);
 
   return (
@@ -212,6 +216,7 @@ export default function App({ loginReturn = null }: { loginReturn?: LoginReturn 
           <button className="btn ghost small" onClick={() => setLeaving(null)}>계속 고치기</button>
         </Sheet>
       )}
+      {askText && <TextSizeWelcome onDone={() => setAskText(false)} />}
       <ToastHost />
     </>
   );

@@ -8,7 +8,8 @@ import { ConfirmButton, InfoTitle, Sheet, toast } from '../components/ui';
 import { endsToCsv } from '../domain/csv';
 import { sampleEndIds } from '../domain/sample';
 import { DAN_LEVELS, DAN_ORGS, danLabel, validDan, type DanOrg } from '../domain/dan';
-import { PALETTES, type Palette, type TextSize, type ThemeMode } from '../domain/types';
+import { PALETTES, type Palette, type ThemeMode } from '../domain/types';
+import { TEXT_SIZES } from '../components/TextSizeWelcome';
 import { today } from '../domain/util';
 import { addTag, moveTag, myTags, restoreDefaults, tagProblem, tagUseCount, TAG_MAX } from '../domain/tags';
 import { TagDeleteSheet } from '../components/TagDeleteSheet';
@@ -20,7 +21,6 @@ import { ArcherSheet } from '../components/ArcherSheet';
 import { VIS_ITEMS, VIS_LEVELS, visibilityOf, visNote, type VisLevel } from '../domain/visibility';
 
 const MODES: [ThemeMode, string][] = [['system', '기기 설정 따라'], ['light', '밝게'], ['dark', '어둡게']];
-const TEXT_SIZES: [TextSize, string][] = [[1, '보통'], [2, '크게'], [3, '아주 크게']];
 
 /** 화면 밝기, 색 테마, 글자 크기 */
 function AppearanceSection() {
