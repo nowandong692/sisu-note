@@ -709,6 +709,8 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 .trend-pick { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: calc(13px * var(--fs)); }
 .trend-pick span { color: var(--muted); }
 .lean-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; margin: 8px 0 10px; }
+/* 글자를 키우면 과녁을 한 줄 2개로 줄여 그림과 그 안 숫자가 함께 커지게 */
+:root[data-text] .lean-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .lean { text-align: center; min-width: 0; }
 .lean.thin { opacity: 0.45; }
 .lean-name { font-size: calc(14px * var(--fs)); font-weight: 700; margin-bottom: 2px; }

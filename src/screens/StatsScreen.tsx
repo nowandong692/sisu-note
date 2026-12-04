@@ -14,6 +14,8 @@ import { formatDuration, totalMinutes } from '../domain/session';
 const UNITS: [TrendUnit, string][] = [['day', '날짜별'], ['week', '주별'], ['month', '월별']];
 type Metric = 'perEnd' | 'perfect' | 'ends';
 const METRICS: [Metric, string][] = [['perEnd', '순당 평균'], ['perfect', '몰기'], ['ends', '순 수']];
+/** 글자 크기 단계별 배율. styles.css의 --fs와 같은 값 */
+const TEXT_SCALE = { 1: 1, 2: 1.25, 3: 1.5 } as const;
 const UNIT_WORD: Record<TrendUnit, string> = { day: '날', week: '주', month: '달' };
 const WEEKDAY = '일월화수목금토';
 
@@ -34,6 +36,7 @@ function niceTicks(max: number): number[] {
 
 /** 추이 그래프. 단위(날짜·주·달)와 볼 값(순당 평균·몰기·순 수)을 고른다. 점을 누르면 그때 기록을 보여 준다 */
 function TrendCard({ ends }: { ends: End[] }) {
+  const { settings } = useStore();
   const [unit, setUnit] = useState<TrendUnit>('week');
   const [metric, setMetric] = useState<Metric>('perEnd');
   const [sel, setSel] = useState<number | null>(null);
@@ -57,19 +60,25 @@ function TrendCard({ ends }: { ends: End[] }) {
     return <section className="card">{head}<div className="empty small">{UNIT_WORD[unit]}별 추이는 습사한 {UNIT_WORD[unit]}이 둘 이상이면 보입니다.{unit !== 'day' && ' 위에서 기간을 늘려 보세요.'}</div></section>;
   }
 
-  const W = 320, H = 160, L = 28, R = 12, T = 14, B = 24;
+  // 글자 크기 설정(보통·크게·아주 크게)에 맞춰 축 글자를 키우고, 늘어난 글자가 들어가게 왼쪽·아래 여백과 높이도 늘린다
+  const fs = TEXT_SCALE[settings.appearance?.text ?? 1];
+  const f = 10 * fs;
   const n = data.length;
-  const slot = (W - L - R) / n;
   const line = metric === 'perEnd';
-  // 선은 처음과 끝 점을 양 끝에, 막대는 칸 가운데에 둔다
-  const x = (i: number) => (line ? L + ((W - L - R) * i) / (n - 1) : L + slot * (i + 0.5));
   const value = (p: TrendPoint) => (metric === 'perEnd' ? p.perEnd : metric === 'perfect' ? p.perfect : p.ends);
   const ticks = line ? [0, 1, 2, 3, 4, 5] : niceTicks(Math.max(...data.map(value), 1));
+  const digits = Math.max(2, String(ticks[ticks.length - 1]).length);
+  const W = 320, H = Math.round(160 + 40 * (fs - 1)), R = 12, T = 14;
+  const L = Math.round(Math.max(28, 10 + digits * f * 0.62)), B = Math.round(14 + f);
+  const slot = (W - L - R) / n;
+  // 선은 처음과 끝 점을 양 끝에, 막대는 칸 가운데에 둔다
+  const x = (i: number) => (line ? L + ((W - L - R) * i) / (n - 1) : L + slot * (i + 0.5));
   const top = ticks[ticks.length - 1];
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
   const at = sel ?? n - 1;
   const cur = data[at];
-  const step = Math.max(1, Math.ceil(n / 5));
+  // 아래 날짜 이름은 보통 5개, 글자를 키우면 겹치지 않게 4개까지
+  const step = Math.max(1, Math.ceil(n / (fs > 1 ? 4 : 5)));
   const dotted = unit === 'day';
   const smooth = data.map((p, i) => `${x(i)},${y(p.smooth)}`).join(' ');
   const raw = data.map((p, i) => `${x(i)},${y(p.perEnd)}`).join(' ');
@@ -81,7 +90,7 @@ function TrendCard({ ends }: { ends: End[] }) {
         {ticks.map((v) => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} style={{ stroke: 'var(--line)' }} />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={10} style={{ fill: 'var(--muted)' }}>{v}</text>
+            <text x={L - 6} y={y(v) + f * 0.38} textAnchor="end" fontSize={f} style={{ fill: 'var(--muted)' }}>{v}</text>
           </g>
         ))}
         <line x1={x(at)} x2={x(at)} y1={T} y2={H - B} style={{ stroke: 'var(--muted)' }} strokeDasharray="2 3" />
@@ -111,7 +120,7 @@ function TrendCard({ ends }: { ends: End[] }) {
         {data.map((p, i) => {
           if (i % step && i !== n - 1) return null;
           if (i !== n - 1 && n - 1 - i < step / 2) return null; // 마지막 이름과 겹치지 않게
-          return <text key={p.key} x={x(i)} y={H - 7} textAnchor={line && i === 0 ? 'start' : line && i === n - 1 ? 'end' : 'middle'} fontSize={10} style={{ fill: 'var(--muted)' }}>{pointLabel(p.key, unit, true)}</text>;
+          return <text key={p.key} x={x(i)} y={H - 7} textAnchor={line && i === 0 ? 'start' : line && i === n - 1 ? 'end' : 'middle'} fontSize={f} style={{ fill: 'var(--muted)' }}>{pointLabel(p.key, unit, true)}</text>;
         })}
         {data.map((p, i) => (
           <rect key={p.key} x={x(i) - slot / 2} y={0} width={slot} height={H} fill="transparent" onClick={() => setSel(i)} style={{ cursor: 'pointer' }} />
