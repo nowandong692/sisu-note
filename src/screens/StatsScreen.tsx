@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Target } from '../components/Target';
+import { InfoTitle, InfoToggle } from '../components/ui';
 import { PeriodPicker, periodBounds, type Period } from '../components/PeriodPicker';
 import {
   MIN_ENDS_FOR_RANKING, byRange, byWeather, byWindDir, weatherLean, monthlyStats, byBowAndRing, byGear, hitDistribution, missBreakdown, shotPositionRates, shotsAt, summarize, trendSeries, zoneCounts,
@@ -45,12 +46,14 @@ function TrendCard({ ends }: { ends: End[] }) {
 
   const head = (
     <>
-      <div className="row between">
-        <h2>추이</h2>
+      <InfoTitle title="추이" aside={
         <div className="seg" role="group" aria-label="추이 단위">
           {UNITS.map(([u, l]) => <button key={u} className={unit === u ? 'on' : ''} aria-pressed={unit === u} onClick={() => pick(setUnit)(u)}>{l}</button>)}
         </div>
-      </div>
+      }>
+        {metric === 'perEnd' && unit === 'day' ? '흐린 점은 날마다의 순당 평균, 선은 최근 5번 습사한 날을 묶은 흐름입니다. ' : ''}
+        점이나 막대를 누르면 그때 기록을 봅니다. 위의 기간·활·활터 선택을 따릅니다.
+      </InfoTitle>
       <div className="chips">
         {METRICS.map(([k, l]) => <button key={k} className={`chip ${metric === k ? 'on' : ''}`} onClick={() => pick(setMetric)(k)}>{l}</button>)}
       </div>
@@ -129,10 +132,6 @@ function TrendCard({ ends }: { ends: End[] }) {
       <div className="trend-pick">
         <b>{pointLabel(cur.key, unit)}</b>
         <span>{cur.ends}순{unit !== 'day' && ` · ${cur.days}일`} · 순당 {cur.perEnd.toFixed(1)} · 중률 {Math.round(cur.rate * 100)}% · 몰기 {cur.perfect}</span>
-      </div>
-      <div className="small muted">
-        {line && dotted ? '흐린 점은 날마다의 순당 평균, 선은 최근 5번 습사한 날을 묶은 흐름입니다. ' : ''}
-        점이나 막대를 누르면 그때 기록을 봅니다. 위의 기간·활·활터 선택을 따릅니다.
       </div>
     </section>
   );
@@ -281,18 +280,14 @@ function WeatherLeanCard({ ends, hand }: { ends: End[]; hand: Hand }) {
   const rows = cur[2];
   return (
     <section className="card">
-      <div className="row between">
-        <h2>날씨별 불 치우침</h2>
-        {options.length > 1 && (
-          <div className="seg" role="group" aria-label="날씨 항목">
-            {options.map(([k, l]) => <button key={k} className={cur[0] === k ? 'on' : ''} aria-pressed={cur[0] === k} onClick={() => setKey(k)}>{l}</button>)}
-          </div>
-        )}
-      </div>
+      <InfoTitle title="날씨별 불 치우침" aside={options.length > 1 && (
+        <div className="seg" role="group" aria-label="날씨 항목">
+          {options.map(([k, l]) => <button key={k} className={cur[0] === k ? 'on' : ''} aria-pressed={cur[0] === k} onClick={() => setKey(k)}>{l}</button>)}
+        </div>
+      )}>화살은 불이 난 평균 방향을 가리킵니다. 길수록 그쪽으로 많이 치우쳤고, 화살 없이 가운데 점만 있으면 고르게 났습니다. 과녁 둘레의 숫자는 그 방향(앞·뒤·넘·짧과 네 모서리 대각선)으로 난 불의 비율(%)이고, 가장 많은 쪽을 빨갛게 표시합니다. {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</InfoTitle>
       <div className="lean-grid">
         {rows.map((r) => <LeanTarget key={r.key} row={r} hand={hand} />)}
       </div>
-      <div className="small muted">화살은 불이 난 평균 방향을 가리킵니다. 길수록 그쪽으로 많이 치우쳤고, 화살 없이 가운데 점만 있으면 고르게 났습니다. 과녁 둘레의 숫자는 그 방향(앞·뒤·넘·짧과 네 모서리 대각선)으로 난 불의 비율(%)이고, 가장 많은 쪽을 빨갛게 표시합니다. {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</div>
     </section>
   );
 }
@@ -307,10 +302,9 @@ function SpreadCard({ ends, hand }: { ends: End[]; hand: Hand }) {
   const hasZones = zones.some((z) => z > 0);
   return (
     <section className="card">
-      <div className="row between">
-        <h2>탄착 분포</h2>
-        {at != null && <span className="small muted">{shots.length}순 중 {hits}중 ({Math.round((hits / (shots.length || 1)) * 100)}%)</span>}
-      </div>
+      <InfoTitle title="탄착 분포" infoEnd aside={at != null && <span className="small muted">{shots.length}순 중 {hits}중 ({Math.round((hits / (shots.length || 1)) * 100)}%)</span>}>
+        파란 점은 관중, 회색 점은 불입니다.{at != null && ` 각 순의 ${at + 1}번째 화살만 보여 줍니다.`}{hasZones && ' 과녁 칸의 숫자는 칸 위치를 남긴 관중 중 그 칸에 맞은 비율입니다.'}
+      </InfoTitle>
       <div className="seg shot-seg" role="group" aria-label="탄착 분포 시 선택">
         {[null, ...Array.from({ length: SHOTS_PER_END }, (_, i) => i)].map((i) => (
           <button key={i ?? 'all'} className={at === i ? 'on' : ''} aria-pressed={at === i} onClick={() => setAt(i)}>{i == null ? '전체' : `${i + 1}시`}</button>
@@ -319,10 +313,7 @@ function SpreadCard({ ends, hand }: { ends: End[]; hand: Hand }) {
       <div className="target-wrap">
         <Target hand={hand} grid={hasZones} small marks={shots} zoneCounts={hasZones ? zones : null} />
       </div>
-      <div className="small muted">
-        파란 점은 관중, 회색 점은 불입니다.{at != null && ` 각 순의 ${at + 1}번째 화살만 보여 줍니다.`}{hasZones && ' 과녁 칸의 숫자는 칸 위치를 남긴 관중 중 그 칸에 맞은 비율입니다.'}
-        {unplacedHits > 0 && ` 위치 없이 기록한 관중 ${unplacedHits}시는 점으로 표시하지 않습니다.`}
-      </div>
+      {unplacedHits > 0 && <div className="small muted">위치 없이 기록한 관중 {unplacedHits}시는 점으로 표시하지 않습니다.</div>}
     </section>
   );
 }
@@ -390,7 +381,10 @@ export function StatsScreen() {
         {(() => {
           const t = totalMinutes(ends);
           return t.minutes > 0 && (
-            <div className="small muted">습사 {t.days}일 · 습사 시간 {formatDuration(t.minutes)} · 하루 평균 {formatDuration(Math.round(t.minutes / t.timedDays))} (그날 첫 순부터 마지막 순까지)</div>
+            <InfoToggle label="습사 시간 설명"
+              note={`습사 ${t.days}일 · 습사 시간 ${formatDuration(t.minutes)} · 하루 평균 ${formatDuration(Math.round(t.minutes / t.timedDays))}`}>
+              습사 시간은 그날 첫 순부터 마지막 순까지 걸린 시간입니다.
+            </InfoToggle>
           );
         })()}
       </section>
@@ -423,7 +417,7 @@ export function StatsScreen() {
       <SpreadCard ends={ends} hand={settings.hand} />
       {miss.total > 0 && (
         <section className="card">
-          <h2>불 방향</h2>
+          <InfoTitle title="불 방향">불 {miss.total}시 기준. 앞·뒤·넘·짧 네 방향과 그 사이 대각선(앞넘음은 앞으로 넘은 것)까지 8방향으로 나눕니다. 연한 막대는 조금, 진한 막대는 많이 빠진 것입니다.</InfoTitle>
           <div className="bars">
             {MISS_DIRS8.map((d) => {
               const a = miss.byDir[d][1], b = miss.byDir[d][2], pct = Math.round(((a + b) / miss.total) * 100);
@@ -439,20 +433,18 @@ export function StatsScreen() {
               );
             })}
           </div>
-          <div className="small muted">불 {miss.total}시 기준. 앞·뒤·넘·짧 네 방향과 그 사이 대각선(앞넘음은 앞으로 넘은 것)까지 8방향으로 나눕니다. 연한 막대는 조금, 진한 막대는 많이 빠진 것입니다.</div>
         </section>
       )}
       {weatherGroups.length > 0 && (
         <section className="card">
-          <h2>날씨별 비교</h2>
+          <InfoTitle title="날씨별 비교">날씨를 남긴 순만 셉니다. {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</InfoTitle>
           {weatherGroups.map(([label, rows]) => <GroupTable key={label} compact rows={rows} label={label} name={(k) => k} />)}
-          <div className="small muted">날씨를 남긴 순만 셉니다. {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</div>
         </section>
       )}
       <WeatherLeanCard ends={ends} hand={settings.hand} />
       {windRows.length > 0 && (
         <section className="card">
-          <h2>바람 방향별 불 방향</h2>
+          <InfoTitle title="바람 방향별 불 방향">사대에서 본 바람 방향입니다. 불 방향 칸은 그 바람에서 난 불 가운데 비율이고, 가장 많은 쪽을 굵게 표시합니다. 사대 방향을 정한 활터에서 바람을 남긴 순만 세고, {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</InfoTitle>
           <div className="scroll-x">
             <table className="wind-table">
               <thead>
@@ -475,7 +467,6 @@ export function StatsScreen() {
               </tbody>
             </table>
           </div>
-          <div className="small muted">사대에서 본 바람 방향입니다. 불 방향 칸은 그 바람에서 난 불 가운데 비율이고, 가장 많은 쪽을 굵게 표시합니다. 사대 방향을 정한 활터에서 바람을 남긴 순만 세고, {MIN_ENDS_FOR_RANKING}순 미만은 흐리게 표시합니다.</div>
         </section>
       )}
       {range === 'all' && ends.some((e) => e.rangeId) && (
@@ -485,9 +476,8 @@ export function StatsScreen() {
       <section className="card"><h2>깍지별 비교</h2><GroupTable rows={byGear(ends, 'ring')} label="깍지" name={name} /></section>
       {ends.some((e) => e.stringId) && <section className="card"><h2>현별 비교</h2><GroupTable rows={byGear(ends.filter((e) => e.stringId), 'string')} label="현" name={name} /></section>}
       <section className="card">
-        <h2>활 × 깍지 조합</h2>
+        <InfoTitle title="활 × 깍지 조합">{MIN_ENDS_FOR_RANKING}순 미만은 순위에서 빼고 흐리게 표시합니다.</InfoTitle>
         <GroupTable compact rows={byBowAndRing(ends)} label="활 × 깍지" name={(k) => k.split('|').map((id) => gearName(id || null)).join(' × ')} />
-        <div className="small muted">{MIN_ENDS_FOR_RANKING}순 미만은 순위에서 빼고 흐리게 표시합니다.</div>
       </section>
     </>
   );
