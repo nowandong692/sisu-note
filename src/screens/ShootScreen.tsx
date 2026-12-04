@@ -4,7 +4,7 @@ import { endMeta } from '../domain/endMeta';
 import { WeatherSheet } from '../components/WeatherSheet';
 import { RangeSheet } from '../components/RangeSheet';
 import { Target, type Mark } from '../components/Target';
-import { AutoTextarea, Sheet, toast } from '../components/ui';
+import { AutoTextarea, InfoTitle, InfoToggle, Sheet, toast } from '../components/ui';
 import { classifyTap, directionFor, hitShot, shotLabel } from '../domain/target';
 import { endSets, hitsOf, setAfter, type EndSet } from '../domain/stats';
 import type { End, MemoShare, Shot, TrackedCategory } from '../domain/types';
@@ -158,12 +158,14 @@ function TodayTarget({ ends, onRemoveShot, topHeight }: { ends: End[]; onRemoveS
           removeLabel={(n) => `놓으면 ${name(n)} 지우기`}
           label={chosen != null ? `${selIdx + 1}순의 탄착` : '오늘의 탄착'} />
       </div>
-      <div className="small muted">
+      <InfoToggle label="과녁 설명"
+        note={<>
+          {store.editId && ends.some((e) => e.id === store.editId) && '고치는 중인 순은 "순 고치기" 쪽에서 고치세요. '}
+          {unplaced > 0 && `위치 없이 기록한 관중 ${unplaced}시는 과녁에 표시하지 않습니다.`}
+        </>}>
         {chosen != null ? `${selIdx + 1}순만 보는 중입니다. 원 안 숫자는 몇 번째 시인지입니다.` : '테두리 색은 위 색 칸의 순이고, 원 안 숫자는 몇 번째 시인지입니다. 표시나 색 칸을 누르면 그 순만 봅니다.'}
         {' '}번호를 끌어 옮기면 그 시를 고치고, 그림 밖으로 끌어내면 지울 수 있습니다.
-        {store.editId && ends.some((e) => e.id === store.editId) && ' 고치는 중인 순은 "순 고치기" 쪽에서 고치세요.'}
-        {unplaced > 0 && ` 위치 없이 기록한 관중 ${unplaced}시는 과녁에 표시하지 않습니다.`}
-      </div>
+      </InfoToggle>
 
       {mv && (
         <Sheet title={`${mv.ei + 1}순 ${mv.si + 1}시를 옮겨 저장할까요?`} onClose={() => setMoving(null)}>
@@ -245,7 +247,7 @@ function TagPicker({ picked, onChange }: { picked: string[]; onChange: (tags: st
   const close = () => { setAdding(false); setName(''); setErr(''); };
   return (
     <div className="field">
-      <label>메모 태그</label>
+      <InfoTitle title="메모 태그" as="label">태그를 길게 누르면 목록에서 뺄 수 있습니다.</InfoTitle>
       <div className="chips">
         {tagChoices(list, picked).map((t) => (
           <TagChip key={t} tag={t} on={picked.includes(t)} onToggle={() => toggle(t)} onLong={list.includes(t) ? () => setDeleting(t) : undefined} />
@@ -262,7 +264,6 @@ function TagPicker({ picked, onChange }: { picked: string[]; onChange: (tags: st
         </div>
       )}
       {err && <div className="small err-text" role="alert">{err}</div>}
-      <div className="small muted">태그를 길게 누르면 목록에서 뺄 수 있습니다.</div>
       {deleting && <TagDeleteSheet tag={deleting} inDraft={picked.includes(deleting)} onClose={() => setDeleting(null)} />}
     </div>
   );
@@ -566,11 +567,10 @@ export function ShootScreen() {
         </div>
         <div className="target-wrap">
           <Target hand={settings.hand} grid={settings.grid} marks={marks} onTap={tap} onMove={moveShot} onRemove={(n) => { if (d.shots[n - 1]) setRemoving(n - 1); }} dragLabel={dragLabel} label={`과녁을 눌러 ${d.active + 1}시 입력`} />
-          <div className="hint">
-            {filled === SHOTS_PER_END
-              ? '5시 입력 완료. 과녁의 번호를 끌어서 옮기면 그 시를 고치고, 그림 밖으로 끌어내면 지울 수 있습니다.'
-              : `${d.active + 1}시: 과녁을 누르면 관중${settings.grid ? '(칸 위치 기록)' : ''}, 바깥 띠를 누르면 불입니다. 안쪽 띠는 조금, 바깥 띠는 많이 빠진 것입니다.`}
-          </div>
+          <InfoToggle label="과녁 입력 설명">
+            과녁을 누르면 관중{settings.grid ? '(칸 위치 기록)' : ''}, 바깥 띠를 누르면 불입니다. 안쪽 띠는 조금, 바깥 띠는 많이 빠진 것입니다.
+            {' '}과녁의 번호를 끌어서 옮기면 그 시를 고치고, 그림 밖으로 끌어내면 지울 수 있습니다.
+          </InfoToggle>
         </div>
         <TagPicker picked={d.tags} onChange={(tags) => setD((p) => ({ ...p, tags }))} />
         <div className="field">

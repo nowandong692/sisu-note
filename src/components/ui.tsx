@@ -127,7 +127,7 @@ export function HelpButton({ title, children }: { title: string; children: React
 }
 
 /** 카드 제목과 (i) 버튼. 누르면 제목 아래에 설명을 펼치고, 다시 누르면 접는다. */
-export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; children: ReactNode; as?: 'h2' | 'h3' }) {
+export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; children: ReactNode; as?: 'h2' | 'h3' | 'label' }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -138,6 +138,21 @@ export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; ch
       </div>
       {open && <div id={id} className="small muted">{children}</div>}
     </>
+  );
+}
+
+/** 제목 없는 자리의 ⓘ 버튼: 왼쪽엔 늘 보일 짧은 알림(있으면), 누르면 아래에 설명을 편다 */
+export function InfoToggle({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="info-toggle">
+      <div className="info-toggle-row">
+        <span className="small muted">{note}</span>
+        <button className={`act-btn ${open ? 'on' : ''}`} aria-label={label} aria-expanded={open} aria-controls={id} title="설명" onClick={() => setOpen((v) => !v)}>{INFO}</button>
+      </div>
+      {open && <div id={id} className="small muted">{children}</div>}
+    </div>
   );
 }
 

@@ -29,7 +29,7 @@ function AppearanceSection() {
   const set = (patch: Partial<typeof cur>) => updateSettings({ appearance: { ...cur, ...patch } });
   return (
     <section className="card">
-      <h2>화면</h2>
+      <InfoTitle title="화면">과녁 그림과 관중 위치를 나타내는 파란 점은 테마와 상관없이 그대로입니다.</InfoTitle>
       <div className="seg" role="group" aria-label="화면 밝기">
         {MODES.map(([m, l]) => <button key={m} className={cur.mode === m ? 'on' : ''} aria-pressed={cur.mode === m} onClick={() => set({ mode: m })}>{l}</button>)}
       </div>
@@ -42,7 +42,6 @@ function AppearanceSection() {
           </button>
         ))}
       </div>
-      <div className="small muted">과녁 그림과 관중 위치를 나타내는 파란 점은 테마와 상관없이 그대로입니다.</div>
       <div className="text-size">
         <b>글자 크기</b>
         <div className="seg" role="group" aria-label="글자 크기">
@@ -124,14 +123,12 @@ function ClubSection() {
   const club = settings.club;
   return (
     <div className="profile-part">
-      <h3>내 소속</h3>
-      {club ? (
+      <InfoTitle title="내 소속" as="h3">소속 활터를 정해 두면 대회 일정과 활터 찾기에서 표시해 주고, 랭킹에 함께 보일 활터로 고를 수 있습니다.</InfoTitle>
+      {club && (
         <div className="club-now">
           <b>{club.name}</b>
           {club.address && <span className="small muted">{club.region ? `${club.region} · ` : ''}{club.address}</span>}
         </div>
-      ) : (
-        <div className="small muted">소속 활터를 정해 두면 대회 일정과 활터 찾기에서 표시해 주고, 랭킹에 함께 보일 활터로 고를 수 있습니다.</div>
       )}
       <div className="row">
         <button className="btn small" onClick={() => setOpen(true)}>{club ? '바꾸기' : '소속 정하기'}</button>
@@ -154,7 +151,7 @@ function DanSection() {
   };
   return (
     <div className="profile-part">
-      <h3>내 단</h3>
+      <InfoTitle title="내 단" as="h3">받은 단이 있는 기관만 고르세요. 겨루기에 참여 중이면 가장 높은 단 하나만 랭킹에 함께 보입니다 (기관 이름은 올리지 않습니다).</InfoTitle>
       {DAN_ORGS.map((org) => (
         <div className="field dan-row" key={org}>
           <label htmlFor={`dan-${org}`}>{org}</label>
@@ -164,7 +161,6 @@ function DanSection() {
           </select>
         </div>
       ))}
-      <div className="small muted">받은 단이 있는 기관만 고르세요. 겨루기에 참여 중이면 가장 높은 단 하나만 랭킹에 함께 보입니다 (기관 이름은 올리지 않습니다).</div>
     </div>
   );
 }
@@ -192,10 +188,10 @@ function VisibilitySection() {
   return (
     <section className="card vis-card">
       <InfoTitle title="공개 범위">
-        닉네임은 늘 보입니다. 기간 합계(순, 관중, 15시 평균)는 랭킹 순위를 정하는 숫자라서 랭킹에 참여하는 동안 보입니다. 이것까지 숨기려면 겨루기의 "랭킹 참여 그만두기"를 쓰세요.
+        다른 궁사가 겨루기 랭킹이나 활쏜얘기에서 내 이름을 누르면 보이는 것을 정합니다.
+        {' '}닉네임은 늘 보입니다. 기간 합계(순, 관중, 15시 평균)는 랭킹 순위를 정하는 숫자라서 랭킹에 참여하는 동안 보입니다. 이것까지 숨기려면 겨루기의 "랭킹 참여 그만두기"를 쓰세요.
         우리 활터는 소속 활터 이름이 같은 궁사입니다. 숨긴 항목은 서버가 빼고 보내므로 다른 궁사의 앱에도 오지 않습니다.
       </InfoTitle>
-      <div className="small muted">다른 궁사가 겨루기 랭킹이나 활쏜얘기에서 내 이름을 누르면 보이는 것을 정합니다.</div>
       {!o ? (
         <div className="small muted">랭킹에 참여하면 정할 수 있습니다. 위의 내 닉네임에서 참여해 주세요.</div>
       ) : <>
