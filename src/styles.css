@@ -804,7 +804,7 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 .end-block .end-line .idx { width: auto; }
 .weather-line .wx-ends { color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* 습사 과녁 아래: 설명은 ⓘ를 눌러야 펼친다 */
+/* 습사 과녁 아래·통계 카드 아래: 설명은 ⓘ를 눌러야 펼친다 */
 .info-toggle { align-self: stretch; display: flex; flex-direction: column; gap: 4px; }
 .info-toggle-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .info-toggle-row > .small { flex: 1; min-width: 0; }
