@@ -10,6 +10,7 @@ import { formatDate } from '../domain/util';
 import { onlineAvailable, rpc } from '../platform/online';
 import { useStore } from '../state/store';
 import { ArcherSheet } from '../components/ArcherSheet';
+import { RestorePrompt } from '../components/RestorePrompt';
 import { today } from '../domain/util';
 
 type Filter = 'all' | 'club' | 'mine';
@@ -299,7 +300,8 @@ export function SharedMemosView({ active }: { active: boolean }) {
         </div>
         <button className="act-btn" aria-label="새로 고침" onClick={() => setTick((t) => t + 1)} disabled={loading}>↻</button>
       </div>
-      {!o && <div className="small muted">겨루기 탭의 랭킹에서 닉네임을 정하면 내 메모도 공개하고, 같은 활터 메모도 볼 수 있습니다.</div>}
+      {!o && <RestorePrompt text="지금은 로그인하지 않아 전체 공개 메모만 보입니다. 브라우저 데이터를 지웠다면 내 메모는 서버에 그대로 있습니다. 예전 닉네임으로 로그인하거나 복구 코드를 넣으면 내 메모와 같은 활터 메모가 다시 보이고, 기록도 이 기기로 돌아옵니다." />}
+      {!o && <div className="small muted">처음이라면 겨루기 탭의 랭킹에서 닉네임을 정하면 내 메모도 공개하고, 같은 활터 메모도 볼 수 있습니다.</div>}
       {o && filter !== 'mine' && store.commentNews.unread + store.reactionNews.unread > 0 && (
         <button className="banner news-banner" onClick={() => setFilter('mine')}>
           <span>내 메모에 {newsText(store.commentNews.unread, store.reactionNews.unread)}가 달렸습니다.</span><b>보기</b>
