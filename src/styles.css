@@ -22,8 +22,8 @@
   /* 글자 크기 배율 (설정 > 화면 > 글자 크기). 글자만 키우고 여백·과녁·아이콘 크기는 그대로 둔다 */
   --fs: 1;
 }
-:root[data-text="2"] { --fs: 1.15; }
-:root[data-text="3"] { --fs: 1.3; }
+:root[data-text="2"] { --fs: 1.25; }
+:root[data-text="3"] { --fs: 1.5; }
 /* 글자를 키우면 한 줄에 덜 들어가므로, 낱말 중간이 아니라 띄어쓰기에서 줄을 바꾼다 */
 :root[data-text] body { word-break: keep-all; overflow-wrap: break-word; }
 :root[data-text] .seg button { white-space: nowrap; }
@@ -209,7 +209,7 @@ textarea { resize: vertical; min-height: 44px; }
 @media (max-width: 360px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 
 .bars { display: flex; flex-direction: column; gap: 6px; }
-.bar { display: grid; grid-template-columns: 48px 1fr 52px; align-items: center; gap: 8px; font-size: calc(13px * var(--fs)); }
+.bar { display: grid; grid-template-columns: calc(48px * var(--fs)) 1fr calc(52px * var(--fs)); align-items: center; gap: 8px; font-size: calc(13px * var(--fs)); }
 .bar .track { height: 10px; background: var(--paper); border-radius: 5px; overflow: hidden; }
 .bar .fill { height: 100%; background: var(--hong); border-radius: 5px; }
 .bar .fill.ink { background: var(--muted); }
@@ -241,6 +241,7 @@ svg text { font-family: var(--font-body); }
 /* 글자를 키워도 오른쪽 시수는 한 줄로 두고, 왼쪽(날짜·활터)만 낱말 단위로 줄바꿈 */
 .session > button > span:first-child { min-width: 0; word-break: keep-all; }
 .session .d, .session .s { white-space: nowrap; }
+:root[data-text] .session > button > span:first-child > .small { display: inline-block; }
 .detail { display: flex; flex-direction: column; gap: 8px; padding-left: 4px; }
 .detail .memo { font-size: calc(13px * var(--fs)); color: var(--muted); padding-left: 42px; margin-top: -4px; }
 .del { background: none; border: none; color: var(--muted); font-size: calc(12px * var(--fs)); padding: 4px 6px; }
@@ -605,6 +606,14 @@ button.link { background: none; border: none; padding: 0; color: var(--hong); fo
 .comment-list .c-head { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; font-size: calc(13px * var(--fs)); }
 .comment-list .c-ago { margin-left: auto; }
 :root[data-text] .comment-list .c-ago { padding-left: 8px; }
+/* 습사 순 제목 줄: 순·날짜와 우궁/좌궁·9등분이 한 줄에 들어가게 조금만 키우고, 모자라면 버튼을 아랫줄로 */
+:root[data-text] .end-head { flex-wrap: wrap; gap: 6px; }
+:root[data-text] .end-head > .row { margin-left: auto; flex-wrap: nowrap; }
+:root[data-text] .end-head .title { font-size: calc(18px * min(var(--fs), 1.2)); white-space: nowrap; }
+:root[data-text] .end-head .end-date { white-space: nowrap; font-size: calc(12px * min(var(--fs), 1.2)); }
+:root[data-text] .end-head .seg button, :root[data-text] .end-head .chip { font-size: calc(13px * min(var(--fs), 1.15)); }
+/* 닉네임 버튼 셋: 한 줄에 안 들어가면 줄을 바꾼다 */
+:root[data-text] .nick-btns { flex-wrap: wrap; }
 .comment-list .c-body { font-size: calc(14px * var(--fs)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-list .small-del { font-size: calc(12px * var(--fs)); min-height: 28px; padding: 2px 8px; margin-left: 6px; width: auto; }
 .comment-form { display: flex; flex-direction: column; gap: 6px; }
