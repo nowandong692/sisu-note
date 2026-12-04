@@ -26,7 +26,7 @@ declare global {
 }
 
 let loading: Promise<GoogleId> | null = null;
-function loadGoogle(): Promise<GoogleId> {
+export function loadGoogle(): Promise<GoogleId> {
   loading ??= new Promise<GoogleId>((resolve, reject) => {
     const s = document.createElement('script');
     s.src = SCRIPT;
