@@ -141,6 +141,21 @@ export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; ch
   );
 }
 
+/** 제목 없는 자리의 ⓘ 버튼: 왼쪽엔 늘 보일 짧은 알림(있으면), 누르면 아래에 설명을 편다 */
+export function InfoToggle({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="info-toggle">
+      <div className="info-toggle-row">
+        <span className="small muted">{note}</span>
+        <button className={`act-btn ${open ? 'on' : ''}`} aria-label={label} aria-expanded={open} aria-controls={id} title="설명" onClick={() => setOpen((v) => !v)}>{INFO}</button>
+      </div>
+      {open && <div id={id} className="small muted">{children}</div>}
+    </div>
+  );
+}
+
 /** 내용에 맞춰 높이가 늘어나는 입력 칸 (아주 길면 화면 60%에서 멈추고 칸 안에서 스크롤) */
 export function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
