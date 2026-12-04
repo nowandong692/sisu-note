@@ -127,7 +127,7 @@ export function HelpButton({ title, children }: { title: string; children: React
 }
 
 /** 카드 제목과 (i) 버튼. 누르면 제목 아래에 설명을 펼치고, 다시 누르면 접는다. */
-export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; children: ReactNode; as?: 'h2' | 'h3' }) {
+export function InfoTitle({ title, children, as: H = 'h2' }: { title: string; children: ReactNode; as?: 'h2' | 'h3' | 'label' }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (

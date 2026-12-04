@@ -4,7 +4,7 @@ import { endMeta } from '../domain/endMeta';
 import { WeatherSheet } from '../components/WeatherSheet';
 import { RangeSheet } from '../components/RangeSheet';
 import { Target, type Mark } from '../components/Target';
-import { AutoTextarea, InfoToggle, Sheet, toast } from '../components/ui';
+import { AutoTextarea, InfoTitle, InfoToggle, Sheet, toast } from '../components/ui';
 import { classifyTap, directionFor, hitShot, shotLabel } from '../domain/target';
 import { endSets, hitsOf, setAfter, type EndSet } from '../domain/stats';
 import type { End, MemoShare, Shot, TrackedCategory } from '../domain/types';
@@ -247,7 +247,7 @@ function TagPicker({ picked, onChange }: { picked: string[]; onChange: (tags: st
   const close = () => { setAdding(false); setName(''); setErr(''); };
   return (
     <div className="field">
-      <label>메모 태그</label>
+      <InfoTitle title="메모 태그" as="label">태그를 길게 누르면 목록에서 뺄 수 있습니다.</InfoTitle>
       <div className="chips">
         {tagChoices(list, picked).map((t) => (
           <TagChip key={t} tag={t} on={picked.includes(t)} onToggle={() => toggle(t)} onLong={list.includes(t) ? () => setDeleting(t) : undefined} />
@@ -264,7 +264,6 @@ function TagPicker({ picked, onChange }: { picked: string[]; onChange: (tags: st
         </div>
       )}
       {err && <div className="small err-text" role="alert">{err}</div>}
-      <div className="small muted">태그를 길게 누르면 목록에서 뺄 수 있습니다.</div>
       {deleting && <TagDeleteSheet tag={deleting} inDraft={picked.includes(deleting)} onClose={() => setDeleting(null)} />}
     </div>
   );
