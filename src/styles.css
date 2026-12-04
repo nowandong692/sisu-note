@@ -22,8 +22,8 @@
   /* 글자 크기 배율 (설정 > 화면 > 글자 크기). 글자만 키우고 여백·과녁·아이콘 크기는 그대로 둔다 */
   --fs: 1;
 }
-:root[data-text="2"] { --fs: 1.25; }
-:root[data-text="3"] { --fs: 1.5; }
+:root[data-text="2"] { --fs: 1.25; --strip-cols: 8; }
+:root[data-text="3"] { --fs: 1.5; --strip-cols: 6; }
 /* 글자를 키우면 한 줄에 덜 들어가므로, 낱말 중간이 아니라 띄어쓰기에서 줄을 바꾼다 */
 :root[data-text] body { word-break: keep-all; overflow-wrap: break-word; }
 :root[data-text] .seg button { white-space: nowrap; }
@@ -684,11 +684,12 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 .end-step-now .dots { display: flex; gap: 3px; }
 .end-step-now .dots > * { transform: scale(.8); }
 /* 순 칸이 두 줄 이상이면 가운데 칸을 한 줄로 줄여 과녁이 덜 밀리게 */
-.target-top.multi .end-step { flex: none; height: 30px; }
+.target-top.multi .end-step { flex: none; height: calc(30px * var(--fs)); }
 .target-top.multi .end-step-now { flex-direction: row; gap: 6px; }
 .target-top.multi .end-step-now b { font-size: calc(14px * var(--fs)); }
 /* 순 칸은 한 줄에 10개까지, 11순부터 다음 줄로 */
-.end-strip { display: grid; grid-template-columns: repeat(10, minmax(0, 40px)); grid-auto-rows: 26px; gap: 3px; flex: none; }
+/* 순 색 칸: 글자를 키우면 한 줄 칸 수를 줄여(10 → 8 → 6) 칸 자체도 커지게 한다 */
+.end-strip { display: grid; grid-template-columns: repeat(var(--strip-cols, 10), minmax(0, calc(40px * var(--fs)))); grid-auto-rows: calc(26px * var(--fs)); gap: 3px; flex: none; }
 .end-strip button { min-width: 0; border: 2px solid; border-radius: 8px; background: var(--surface); color: #FFFFFF; font-size: calc(11px * var(--fs)); font-weight: 700; padding: 0; overflow: hidden; }
 .end-strip button:not([style*="background"]) { color: var(--muted); }
 .end-strip button.on { box-shadow: inset 0 0 0 2px var(--paper); }
