@@ -767,6 +767,14 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 /* 습사 화면 맨 위 인사: 위·아래 여백을 줄여 과녁을 위로 */
 .welcome-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin: -6px 0 -6px; }
 .welcome-row .welcome { flex: 1; }
+/* 작은 아이폰(SE·mini, 폭 375px)은 Safari 주소창까지 있으면 과녁 아래가 탭 바에 가려서 인사를 한 줄로 줄인다.
+   높이는 주소창이 접히고 펼쳐질 때마다 바뀌어 줄 수가 들썩이므로 폭으로 가른다 */
+@media (max-width: 380px) {
+  .welcome { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .welcome p { display: inline; }
+  .welcome .remark { white-space: nowrap; }
+  .welcome .remark::before { content: ' '; }
+}
 /* 설정: 프로필 카드 안의 닉네임·소속·단 */
 .profile-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .profile-part + .profile-part { border-top: 1px solid var(--line); padding-top: 12px; }
