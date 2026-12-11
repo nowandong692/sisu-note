@@ -771,29 +771,31 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 .welcome-track { display: contents; }
 /* 화면이 낮은 폰(iPhone SE 등)은 Safari 주소창까지 있으면 과녁 아래가 탭 바에 가려서 인사를 한 줄로 줄인다.
    창 높이는 주소창이 접히고 펼쳐질 때마다 바뀌어 줄 수가 들썩이므로, 기기 화면 높이(screen)로 한 번만 가른다 (main.tsx).
-   폭으로 가르면 갤럭시 S24(폭 360px, 세로는 넉넉함)까지 걸려 인사가 잘린다.
-   한 줄에 다 안 들어가면 옆으로 천천히 흘려 끝까지 보여 주고 다시 처음으로 (ShootScreen의 .flowing) */
+   폭으로 가르면 갤럭시 S24(폭 360px, 세로는 넉넉함)까지 걸려 인사가 잘린다. */
 .short-screen .welcome { display: block; white-space: nowrap; overflow: hidden; }
-.short-screen .welcome-track { display: inline-block; }
-/* 두 줄일 때도 큰 글자 등으로 첫 줄이 넘치면 그 줄만 흘린다 */
-.welcome .greet.flowing { text-overflow: clip; }
-.welcome .greet.flowing .greet-track { display: inline-block; animation: welcome-flow var(--flow-time, 8s) ease-in-out infinite; }
-.short-screen .welcome.flowing .welcome-track { animation: welcome-flow var(--flow-time, 8s) ease-in-out infinite; }
+/* 한 줄에 다 안 들어가는 인사는 …로 자르지 않고 옆으로 천천히 흘려 끝까지 보여 주고 다시 처음으로.
+   넘치는 길이를 스크립트로 재지 않고 CSS로 셈한다: 줄 폭(100cqw)에서 글 폭(100%)을 뺀 만큼만 왼쪽으로 민다.
+   다 들어가면 그 값이 0보다 커서 min()이 0을 골라 움직이지 않는다. 그래서 글꼴이 늦게 받아지거나 글자 크기를 바꿔도 늘 맞다.
+   두 줄일 때는 첫 줄(누구님, 인사)만, 화면이 낮은 폰은 한 줄로 이은 인사 전체를 흘린다 */
+.welcome .greet { container-type: inline-size; text-overflow: clip; }
+.short-screen .welcome { container-type: inline-size; }
+.welcome .greet-track,
+.short-screen .welcome-track { display: inline-block; animation: welcome-flow 10s ease-in-out infinite; }
+.short-screen .welcome .greet-track { display: inline; animation: none; }
 @keyframes welcome-flow {
   0%, 20% { transform: translateX(0); }
-  70%, 85% { transform: translateX(var(--slide, 0px)); }
+  65%, 85% { transform: translateX(min(0px, calc(100cqw - 100%))); }
   100% { transform: translateX(0); }
-}
-/* 움직임 줄이기(갤럭시는 접근성 > 애니메이션 제거, 절전 모드에서도 켜질 수 있음)를 켠 기기는 흘리지 않고 줄을 바꿔 다 보여 준다 */
-@media (prefers-reduced-motion: reduce) {
-  .short-screen .welcome.flowing { white-space: normal; }
-  .short-screen .welcome.flowing .welcome-track { animation: none; display: block; }
-  .welcome .greet.flowing { white-space: normal; }
-  .welcome .greet.flowing .greet-track { animation: none; display: inline; }
 }
 .short-screen .welcome p { display: inline; }
 .short-screen .welcome .remark { white-space: nowrap; }
 .short-screen .welcome .remark::before { content: ' '; }
+/* 움직임 줄이기를 켠 기기는 흘리지 않고, 넘치면 줄을 바꿔 다 보여 준다 */
+@media (prefers-reduced-motion: reduce) {
+  .welcome .greet, .short-screen .welcome { white-space: normal; }
+  .welcome .greet-track, .short-screen .welcome-track { animation: none; display: inline; }
+  .short-screen .welcome .remark { white-space: normal; }
+}
 /* 설정: 프로필 카드 안의 닉네임·소속·단 */
 .profile-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .profile-part + .profile-part { border-top: 1px solid var(--line); padding-top: 12px; }
