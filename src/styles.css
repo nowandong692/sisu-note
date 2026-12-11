@@ -784,10 +784,11 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
   70%, 85% { transform: translateX(var(--slide, 0px)); }
   100% { transform: translateX(0); }
 }
-/* 움직임 줄이기를 켠 사람에게는 흘리지 않고 끝을 …로 */
+/* 움직임 줄이기(갤럭시는 접근성 > 애니메이션 제거, 절전 모드에서도 켜질 수 있음)를 켠 기기는 흘리지 않고 줄을 바꿔 다 보여 준다 */
 @media (prefers-reduced-motion: reduce) {
-  .short-screen .welcome.flowing .welcome-track { animation: none; display: block; overflow: hidden; text-overflow: ellipsis; }
-  .welcome .greet.flowing { text-overflow: ellipsis; }
+  .short-screen .welcome.flowing { white-space: normal; }
+  .short-screen .welcome.flowing .welcome-track { animation: none; display: block; }
+  .welcome .greet.flowing { white-space: normal; }
   .welcome .greet.flowing .greet-track { animation: none; display: inline; }
 }
 .short-screen .welcome p { display: inline; }
