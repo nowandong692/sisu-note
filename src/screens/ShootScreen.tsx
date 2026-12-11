@@ -521,7 +521,10 @@ export function ShootScreen() {
     // 설정에서 글자 크기를 바꾸면 줄 폭은 그대로라도 넘치는 길이가 달라진다
     const mo = new MutationObserver(fit);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-text'] });
-    return () => { ro.disconnect(); mo.disconnect(); };
+    // 웹 글꼴은 화면이 뜬 뒤에 늦게 받아져 바뀌므로, 글꼴이 바뀌면 다시 잰다 (처음엔 기본 글꼴로 재서 안 넘친다고 볼 수 있다)
+    document.fonts?.addEventListener('loadingdone', fit);
+    void document.fonts?.ready.then(fit);
+    return () => { ro.disconnect(); mo.disconnect(); document.fonts?.removeEventListener('loadingdone', fit); };
   }, [welcomeText, editing, past]);
 
   return (
