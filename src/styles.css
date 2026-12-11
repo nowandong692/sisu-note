@@ -775,6 +775,9 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
    한 줄에 다 안 들어가면 옆으로 천천히 흘려 끝까지 보여 주고 다시 처음으로 (ShootScreen의 .flowing) */
 .short-screen .welcome { display: block; white-space: nowrap; overflow: hidden; }
 .short-screen .welcome-track { display: inline-block; }
+/* 두 줄일 때도 큰 글자 등으로 첫 줄이 넘치면 그 줄만 흘린다 */
+.welcome .greet.flowing { text-overflow: clip; }
+.welcome .greet.flowing .greet-track { display: inline-block; animation: welcome-flow var(--flow-time, 8s) ease-in-out infinite; }
 .short-screen .welcome.flowing .welcome-track { animation: welcome-flow var(--flow-time, 8s) ease-in-out infinite; }
 @keyframes welcome-flow {
   0%, 20% { transform: translateX(0); }
@@ -784,6 +787,8 @@ nav.tabs .tab-icon .badge { position: absolute; top: -5px; left: calc(100% - 9px
 /* 움직임 줄이기를 켠 사람에게는 흘리지 않고 끝을 …로 */
 @media (prefers-reduced-motion: reduce) {
   .short-screen .welcome.flowing .welcome-track { animation: none; display: block; overflow: hidden; text-overflow: ellipsis; }
+  .welcome .greet.flowing { text-overflow: ellipsis; }
+  .welcome .greet.flowing .greet-track { animation: none; display: inline; }
 }
 .short-screen .welcome p { display: inline; }
 .short-screen .welcome .remark { white-space: nowrap; }
