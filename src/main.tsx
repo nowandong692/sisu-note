@@ -10,6 +10,10 @@ import { takeLoginReturn } from './platform/login';
 
 applySavedAppearance();
 
+// 기기 화면의 긴 변이 700px보다 짧으면(iPhone SE 667px) 습사 탭 인사를 한 줄로 줄인다 (styles.css .short-screen).
+// mini(812px)·갤럭시 S24(780px)처럼 세로가 넉넉한 폰은 두 줄 그대로 다 보여 준다
+if (Math.max(screen.width, screen.height) < 700) document.documentElement.classList.add('short-screen');
+
 // 브라우저에 이 앱 저장소를 함부로 비우지 말아 달라고 부탁한다 (저장 공간이 모자랄 때 먼저 지우는 대상에서 빠진다).
 // 홈 화면에 추가한 앱이면 대개 바로 허락된다. 거절돼도 앱은 그대로 쓴다
 void navigator.storage?.persist?.().catch(() => false);

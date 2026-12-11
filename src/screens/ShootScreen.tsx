@@ -496,6 +496,25 @@ export function ShootScreen() {
   const noGear = !gearOf('bow').length;
   const myDan = topDan(settings.dans);
   const welcome = welcomeFor(today(), trendOf(ends, today()));
+  // 화면이 낮은 폰에서 한 줄로 줄인 인사가 넘치면, 잘라 버리지 않고 옆으로 천천히 흘려 끝까지 읽히게 한다
+  const welcomeRef = useRef<HTMLDivElement>(null);
+  const welcomeText = welcome.greet + welcome.remark + (store.title ?? '');
+  useLayoutEffect(() => {
+    const box = welcomeRef.current;
+    if (!box || !document.documentElement.classList.contains('short-screen')) return;
+    const track = box.firstElementChild as HTMLElement;
+    const fit = () => {
+      const over = track.scrollWidth - box.clientWidth;
+      box.classList.toggle('flowing', over > 4);
+      box.style.setProperty('--slide', `${-over}px`);
+      // 넘친 길이에 맞춰 1초에 약 30px, 앞·뒤에서 잠깐 멈춘다
+      box.style.setProperty('--flow-time', `${Math.max(6, over / 30 + 4)}s`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [welcomeText, editing, past]);
 
   return (
     <>
@@ -507,9 +526,11 @@ export function ShootScreen() {
             </button>
           )}
           {gradeOpen && <GradeSheet r={store.grade} dan={myDan} title={store.title} onClose={() => setGradeOpen(false)} />}
-          <div className="welcome">
+          <div className="welcome" ref={welcomeRef}>
+            <div className="welcome-track">
             <p><b>{welcomeWho(settings.club?.name, settings.online?.nickname, honorific(ends.some((e) => hitsOf(e) === SHOTS_PER_END)), myDan ? danShort(myDan) : null)}</b>, {welcome.greet}</p>
             <p className="remark">{store.title && <span className="pill title big">{store.title}</span>} {welcome.remark}</p>
+            </div>
           </div>
         </div>
       )}
