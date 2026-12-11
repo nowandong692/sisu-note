@@ -496,33 +496,6 @@ export function ShootScreen() {
   const noGear = !gearOf('bow').length;
   const myDan = topDan(settings.dans);
   const welcome = welcomeFor(today(), trendOf(ends, today()));
-  // 인사가 한 줄에 다 안 들어가면(화면이 낮은 폰의 한 줄 인사, 큰 글자의 첫 줄) 잘라 버리지 않고 옆으로 천천히 흘려 끝까지 읽히게 한다
-  const welcomeRef = useRef<HTMLDivElement>(null);
-  const welcomeText = welcome.greet + welcome.remark + (store.title ?? '') + (settings.club?.name ?? '') + (settings.online?.nickname ?? '');
-  useLayoutEffect(() => {
-    const el = welcomeRef.current;
-    if (!el) return;
-    // 화면이 낮은 폰은 인사 전체가 한 줄, 그 밖에는 첫 줄(누구님, 인사)만 한 줄
-    const short = document.documentElement.classList.contains('short-screen');
-    const box = short ? el : el.querySelector<HTMLElement>('.greet');
-    const track = box?.querySelector<HTMLElement>(short ? '.welcome-track' : '.greet-track');
-    if (!box || !track) return;
-    const fit = () => {
-      box.classList.remove('flowing');
-      const over = box.scrollWidth - box.clientWidth;
-      box.classList.toggle('flowing', over > 4);
-      box.style.setProperty('--slide', `${-over}px`);
-      // 넘친 길이에 맞춰 1초에 약 30px, 앞·뒤에서 잠깐 멈춘다
-      box.style.setProperty('--flow-time', `${Math.max(6, over / 30 + 4)}s`);
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(box);
-    // 설정에서 글자 크기를 바꾸면 줄 폭은 그대로라도 넘치는 길이가 달라진다
-    const mo = new MutationObserver(fit);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-text'] });
-    return () => { ro.disconnect(); mo.disconnect(); };
-  }, [welcomeText, editing, past]);
 
   return (
     <>
@@ -534,7 +507,7 @@ export function ShootScreen() {
             </button>
           )}
           {gradeOpen && <GradeSheet r={store.grade} dan={myDan} title={store.title} onClose={() => setGradeOpen(false)} />}
-          <div className="welcome" ref={welcomeRef}>
+          <div className="welcome">
             <div className="welcome-track">
             <p className="greet"><span className="greet-track"><b>{welcomeWho(settings.club?.name, settings.online?.nickname, honorific(ends.some((e) => hitsOf(e) === SHOTS_PER_END)), myDan ? danShort(myDan) : null)}</b>, {welcome.greet}</span></p>
             <p className="remark">{store.title && <span className="pill title big">{store.title}</span>} {welcome.remark}</p>
