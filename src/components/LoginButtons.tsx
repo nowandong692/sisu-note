@@ -5,6 +5,7 @@ import {
   type LoginProvider, type LoginPurpose,
 } from '../platform/login';
 import { useStore } from '../state/store';
+import { isNativeApp } from '../platform/native';
 
 function useProviders() {
   const [list, setList] = useState<{ provider: LoginProvider; client_id: string }[] | null>(null);
@@ -33,7 +34,11 @@ export function LoginButtons({ purpose, only, label }: { purpose: LoginPurpose; 
   if (!shown.length) return null;
   const go = (p: { provider: LoginProvider; client_id: string }) => {
     setGoing(p.provider);
-    startLogin(p.provider, p.client_id, purpose).catch(() => { setGoing(null); toast('로그인 화면을 열지 못했습니다'); });
+    startLogin(p.provider, p.client_id, purpose)
+      // 안드로이드 앱은 이 화면을 떠나지 않고 크롬 탭을 위에 띄운다. 돌아와도 화면이 가려졌다 보였다는 알림이 오지 않으므로
+      // 탭을 연 뒤 바로 버튼을 푼다 (웹은 다른 주소로 떠나므로 위의 pageshow·visibilitychange가 푼다)
+      .then(() => { if (isNativeApp()) setGoing(null); })
+      .catch(() => { setGoing(null); toast('로그인 화면을 열지 못했습니다'); });
   };
   return (
     <div className="login-btns">
