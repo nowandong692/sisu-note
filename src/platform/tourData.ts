@@ -1,4 +1,5 @@
 import type { TournamentFile, VideoFile } from '../domain/tournaments';
+import { siteFile } from './native';
 
 const CACHE = 'gukgungrok-tournaments';
 const VCACHE = 'gukgungrok-videos';
@@ -8,7 +9,7 @@ export async function loadVideos(): Promise<VideoFile> {
   const embedded = (window as unknown as { __VIDEOS__?: VideoFile }).__VIDEOS__;
   if (embedded) return embedded;
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}videos.json`, { cache: 'no-cache' });
+    const res = await fetch(siteFile('videos.json'), { cache: 'no-cache' });
     if (!res.ok) throw new Error(String(res.status));
     const file = (await res.json()) as VideoFile;
     try { localStorage.setItem(VCACHE, JSON.stringify(file)); } catch { /* 무시 */ }
@@ -27,7 +28,7 @@ export async function loadTournaments(): Promise<{ file: TournamentFile; cached:
   const embedded = (window as unknown as { __TOURNAMENTS__?: TournamentFile }).__TOURNAMENTS__;
   if (embedded) return { file: embedded, cached: false };
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}tournaments.json`, { cache: 'no-cache' });
+    const res = await fetch(siteFile('tournaments.json'), { cache: 'no-cache' });
     if (!res.ok) throw new Error(String(res.status));
     const file = (await res.json()) as TournamentFile;
     if (!file.items?.length) throw new Error('empty');

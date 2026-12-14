@@ -1,4 +1,5 @@
 import type { HwalterFile } from '../domain/hwalter';
+import { siteFile } from './native';
 
 const CACHE = 'gukgungrok-hwalter';
 
@@ -7,7 +8,7 @@ export async function loadHwalter(): Promise<HwalterFile> {
   const embedded = (window as unknown as { __HWALTER__?: HwalterFile }).__HWALTER__;
   if (embedded) return embedded;
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}hwalter.json`, { cache: 'no-cache' });
+    const res = await fetch(siteFile('hwalter.json'), { cache: 'no-cache' });
     if (!res.ok) throw new Error(String(res.status));
     const file = (await res.json()) as HwalterFile;
     if (!file.items?.length) throw new Error('empty');
