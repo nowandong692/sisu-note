@@ -274,6 +274,8 @@ nav.tabs button.on { color: var(--hong); font-weight: 600; }
   padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 14px; max-height: 88%; overflow-y: auto;
 }
+/* 시트는 높이가 정해진 세로 flex라 내용이 길면 자식이 줄어든다. .seg는 overflow: hidden이라 글자 높이 아래로도 줄어 잘리므로 줄지 않게 한다 */
+.sheet > .seg { flex-shrink: 0; }
 .sheet h3 { margin: 0; font-size: calc(17px * var(--fs)); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: calc(13px * var(--fs)); }
 .field label { color: var(--muted); }
