@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const BG = '#F3ECDD'; // 바탕: 한지색
+const BG = '#1A2130'; // 바탕: 남색
 const root = new URL('..', import.meta.url).pathname;
 const mark = readFileSync(`${root}assets/icon-mark.svg`, 'utf8')
   .replace(/<\?xml[^>]*>/, '').replace(/<!--[\s\S]*?-->/g, '')
