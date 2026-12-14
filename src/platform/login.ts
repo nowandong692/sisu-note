@@ -5,6 +5,7 @@
  * 이메일·이름 같은 개인정보는 요청하지 않는다 (카카오: 동의 항목 없음, 구글: openid 범위만).
  */
 import { rpc } from './online';
+import { isNativeApp } from './native';
 
 export type LoginProvider = 'kakao' | 'google';
 /** link: 지금 복구 코드에 계정 연결, login: 계정으로 복구 코드 되찾기 */
@@ -27,6 +28,9 @@ export function redirectUri(): string {
 let providersCache: Promise<{ provider: LoginProvider; client_id: string }[]> | null = null;
 /** 서버에 키를 넣어 둔 로그인 회사. 서버에 014가 없거나 연결이 안 되면 빈 목록 */
 export function loginProviders(): Promise<{ provider: LoginProvider; client_id: string }[]> {
+  // 안드로이드 앱에서는 웹 주소로 돌아오는 로그인이 안 된다. 앱용 카카오·구글 로그인을 붙이기 전까지는 버튼을 숨긴다
+  // (기록은 복구 코드로 옮긴다)
+  if (isNativeApp()) return Promise.resolve([]);
   providersCache ??= rpc<{ provider: LoginProvider; client_id: string }[]>('login_providers', {})
     .then((rows) => (rows ?? []).filter((r) => r.provider === 'kakao' || r.provider === 'google'))
     .catch(() => { providersCache = null; return []; });

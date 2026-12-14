@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">국궁록</string>
+    <string name="title_activity_main">국궁록</string>
+    <string name="package_name">kr.gukgungrok.app</string>
+    <string name="custom_url_scheme">kr.gukgungrok.app</string>
+</resources>

@@ -1,7 +1,7 @@
 # 국궁록
 
 국궁 시수를 순(5시) 단위로 기록하고, 활·깍지별로 분석하는 웹앱(PWA)입니다.
-웹으로 먼저 쓰고, 나중에 같은 코드를 Capacitor로 감싸 Android·iOS 앱으로 냅니다.
+웹으로 먼저 쓰고, 같은 코드를 Capacitor로 감싸 Android 앱으로 냅니다 (iOS는 나중에).
 
 ## 지금 되는 것 (1단계: 개인 기록)
 
@@ -29,15 +29,42 @@ npm run build    # dist/ 에 PWA 빌드
 | --- | --- |
 | `src/domain/` | 화면과 무관한 규칙: 과녁 판정(`target.ts`), 통계(`stats.ts`), CSV, 예시 데이터 |
 | `src/storage/` | 저장소. `Repository` 인터페이스 하나로만 읽고 쓴다. 지금은 IndexedDB(Dexie) 구현 |
+| `android/` | 안드로이드 앱 프로젝트 (Capacitor) |
 | `src/platform/` | 파일 저장처럼 기기마다 다른 기능을 감싼 함수 |
 | `src/state/` | 화면이 쓰는 데이터와 동작 (React context) |
 | `src/screens/`, `src/components/` | 화면 |
 
-### 앱(Capacitor)으로 옮길 때
+## 안드로이드 앱 (Capacitor)
 
-- `src/storage/index.ts`에서 IndexedDB 대신 SQLite 구현을 돌려주면 됩니다. iOS는 웹 저장소를 지울 수 있기 때문입니다.
-- `src/platform/`의 함수를 Capacitor 플러그인(Filesystem, Share 등)으로 바꿉니다.
-- 화면 이동은 주소의 `#` 뒤로만 처리하므로 앱 안에서도 그대로 동작합니다.
+같은 화면 코드를 Capacitor로 감싸 `android/` 프로젝트로 냅니다. 패키지 이름은 `kr.gukgungrok.app`
+(`capacitor.config.ts`, 플레이에 처음 올린 뒤에는 못 바꿉니다).
+
+```bash
+npm run build:app      # 앱용 화면 빌드 (서비스 워커 없음, .env.app의 VITE_WEB_URL을 씀)
+npm run android:sync   # 위 빌드 + android/ 에 복사
+npm run android        # 위 두 단계 + Android Studio 열기
+```
+
+웹 배포용 빌드(`npm run build`)는 그대로입니다. 앱 빌드가 웹과 다른 점:
+
+- 서비스 워커(오프라인 캐시)를 넣지 않습니다. 화면 파일은 앱 안에 있고 업데이트는 스토어로 받습니다.
+- 배포 때마다 새로 받는 활터 목록·대회 일정·중계 영상, 개인정보처리방침·이용약관은 웹 사이트(`VITE_WEB_URL`)에서 읽습니다. 도메인을 옮기면 `.env.app`만 바꿉니다.
+- CSV 내보내기는 다운로드 대신 안드로이드 공유 창으로 보냅니다 (`src/platform/files.ts`).
+- 카카오·구글 로그인 버튼은 숨깁니다. 웹 주소로 돌아오는 방식이라 앱에서는 안 되기 때문입니다. 앱용 로그인을 붙이기 전까지 웹 기록은 복구 코드로 옮깁니다.
+- 기록은 지금 앱 안 WebView의 IndexedDB에 둡니다 (안드로이드는 앱을 지우기 전에는 지우지 않습니다). SQLite로 옮기는 것은 다음 단계입니다.
+- 카카오맵은 카카오 개발자 콘솔의 JavaScript SDK 도메인에 `https://localhost`를 더해야 앱에서 뜹니다.
+
+PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-debug-apk`.
+
+### 플레이 스토어용 빌드
+
+1. 업로드 키를 한 번 만들어 안전한 곳에 백업합니다 (잃으면 구글에 재설정 요청을 해야 합니다).
+   `keytool -genkey -v -keystore android/upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
+2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 비밀번호를 채웁니다. 두 파일 모두 저장소에 올라가지 않습니다.
+3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`를 플레이 콘솔에 올립니다.
+4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올립니다.
+
+아이콘·시작 화면 원본은 `assets/`에 있습니다. 바꾼 뒤 `npx @capacitor/assets generate --android --iconBackgroundColor '#1A2130' --splashBackgroundColor '#1A2130' --splashBackgroundColorDark '#1A2130'`로 다시 만듭니다.
 
 ## 배포
 
