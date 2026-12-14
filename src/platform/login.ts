@@ -20,17 +20,39 @@ const TTL = 15 * 60 * 1000;
 
 interface Pending { state: string; provider: LoginProvider; purpose: LoginPurpose; verifier?: string; hash: string; at: number }
 
-/** 로그인 회사에 등록하는 돌아올 주소: 앱 첫 화면 주소 그대로 (예: https://<사용자>.github.io/sisu-note/) */
+/**
+ * 로그인 회사에 등록하는 돌아올 주소: 앱 첫 화면 주소 그대로 (예: https://<사용자>.github.io/sisu-note/).
+ * 안드로이드 앱도 같은 웹 주소로 돌아온다. 그 웹 화면이 결과를 앱으로 넘겨준다 (appReturnUrl)
+ */
 export function redirectUri(): string {
+  const web = import.meta.env.VITE_WEB_URL;
+  if (isNativeApp() && web) return new URL(web).href;
   return new URL(import.meta.env.BASE_URL || '/', location.origin).href;
+}
+
+/** 안드로이드 앱의 패키지 이름이자 로그인 결과를 받는 주소 이름 (capacitor.config.ts, AndroidManifest.xml과 같다) */
+export const APP_ID = 'kr.gukgungrok.app';
+/** 안드로이드 앱에서 시작한 로그인은 state가 이것으로 시작한다. 웹 화면은 이걸 보고 결과를 앱으로 넘긴다 */
+const APP_STATE = 'app.';
+
+/**
+ * 안드로이드 앱에서 시작한 로그인이 웹 주소로 돌아왔으면, 결과를 앱으로 넘길 주소 (없으면 null).
+ * package를 적은 intent 주소라 이 앱이 아닌 다른 앱은 받을 수 없다.
+ */
+export function appReturnUrl(search: string): string | null {
+  const q = new URLSearchParams(search);
+  const state = q.get('state');
+  if (!state?.startsWith(APP_STATE) || (!q.get('code') && !q.get('error'))) return null;
+  const keep = new URLSearchParams();
+  for (const k of ['code', 'state', 'error']) { const v = q.get(k); if (v) keep.set(k, v); }
+  return `intent://login?${keep}#Intent;scheme=${APP_ID};package=${APP_ID};end`;
 }
 
 let providersCache: Promise<{ provider: LoginProvider; client_id: string }[]> | null = null;
 /** 서버에 키를 넣어 둔 로그인 회사. 서버에 014가 없거나 연결이 안 되면 빈 목록 */
 export function loginProviders(): Promise<{ provider: LoginProvider; client_id: string }[]> {
-  // 안드로이드 앱에서는 웹 주소로 돌아오는 로그인이 안 된다. 앱용 카카오·구글 로그인을 붙이기 전까지는 버튼을 숨긴다
-  // (기록은 복구 코드로 옮긴다)
-  if (isNativeApp()) return Promise.resolve([]);
+  // 안드로이드 앱은 웹 주소(VITE_WEB_URL)를 거쳐 돌아오므로, 그 주소를 모르면 버튼을 숨긴다
+  if (isNativeApp() && !import.meta.env.VITE_WEB_URL) return Promise.resolve([]);
   providersCache ??= rpc<{ provider: LoginProvider; client_id: string }[]>('login_providers', {})
     .then((rows) => (rows ?? []).filter((r) => r.provider === 'kakao' || r.provider === 'google'))
     .catch(() => { providersCache = null; return []; });
@@ -62,7 +84,8 @@ export function authorizeUrl(provider: LoginProvider, clientId: string, state: s
 
 /** 로그인 회사 화면으로 간다. 돌아오면 takeLoginReturn()이 이어 받는다 */
 export async function startLogin(provider: LoginProvider, clientId: string, purpose: LoginPurpose): Promise<void> {
-  const state = randomText(16);
+  const native = isNativeApp();
+  const state = (native ? APP_STATE : '') + randomText(16);
   let verifier: string | undefined;
   let challenge: string | undefined;
   if (provider === 'google') {
@@ -72,7 +95,51 @@ export async function startLogin(provider: LoginProvider, clientId: string, purp
   const p: Pending = { state, provider, purpose, verifier, hash: location.hash, at: Date.now() };
   // 앱을 떠났다 돌아오므로 localStorage에 둔다 (sessionStorage는 휴대폰에서 새 탭으로 열리면 사라진다)
   try { localStorage.setItem(PENDING, JSON.stringify(p)); } catch { /* 저장 못 하면 돌아와서 다시 하라고 알린다 */ }
-  location.assign(authorizeUrl(provider, clientId, state, redirectUri(), challenge));
+  const url = authorizeUrl(provider, clientId, state, redirectUri(), challenge);
+  if (native) {
+    // 앱 안 화면이 아니라 크롬 탭으로 연다 (구글은 앱 안 화면에서의 로그인을 막는다). 결과는 listenAppLoginReturn이 받는다
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.open({ url });
+    return;
+  }
+  location.assign(url);
+}
+
+/** 앱으로 넘어온 로그인 결과 주소(kr.gukgungrok.app://login?...)를 읽는다. 이 앱의 로그인 주소가 아니면 null */
+export function readAppReturn(url: string, pendingRaw: string | null, now: number, redirect: string): LoginReturn | null {
+  const prefix = `${APP_ID}://login`;
+  if (!url.startsWith(prefix)) return null;
+  const search = url.slice(prefix.length).replace(/^\/?/, '');
+  return parseLoginReturn(search, pendingRaw, now, redirect);
+}
+
+/**
+ * 안드로이드 앱: 크롬 탭에서 로그인하고 앱으로 돌아오면 결과를 onReturn으로 넘긴다.
+ * 로그인하는 사이 앱이 꺼졌다 다시 켜진 경우도 받는다. 그만 들으려면 돌려준 함수를 부른다.
+ */
+export function listenAppLoginReturn(onReturn: (r: LoginReturn) => void): () => void {
+  if (!isNativeApp()) return () => {};
+  let stopped = false;
+  let remove: (() => void) | null = null;
+  const take = (url: string | undefined) => {
+    if (!url || stopped) return;
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(PENDING); } catch { /* 없음 */ }
+    // 이미 받아 처리한 결과(앱을 켤 때 받은 주소는 앱이 켜져 있는 동안 남아 있다)는 다시 보지 않는다
+    if (!raw) return;
+    const r = readAppReturn(url, raw, Date.now(), redirectUri());
+    if (!r) return;
+    try { localStorage.removeItem(PENDING); } catch { /* 그대로 */ }
+    void import('@capacitor/browser').then(({ Browser }) => Browser.close()).catch(() => { /* 이미 닫힘 */ });
+    onReturn(r);
+  };
+  void import('@capacitor/app').then(async ({ App }) => {
+    const h = await App.addListener('appUrlOpen', (e) => take(e.url));
+    if (stopped) { void h.remove(); return; }
+    remove = () => { void h.remove(); };
+    take((await App.getLaunchUrl())?.url);
+  });
+  return () => { stopped = true; remove?.(); };
 }
 
 export type LoginReturn =

@@ -15,7 +15,7 @@ import { ShareNotice } from './components/SharePicker';
 import { TextSizeWelcome } from './components/TextSizeWelcome';
 import { SHARE_LABEL } from './domain/sharedMemo';
 import { useGoogleAutoLogin, useLoginReturn } from './state/loginReturn';
-import type { LoginReturn } from './platform/login';
+import { listenAppLoginReturn, type LoginReturn } from './platform/login';
 
 type Tab = 'shoot' | 'log' | 'rank' | 'talk' | 'settings';
 const TABS: [Tab, string, string][] = [
@@ -43,8 +43,11 @@ function readTab(): Tab {
   return (TABS.some(([t]) => t === h) ? h : 'shoot') as Tab;
 }
 
-export default function App({ loginReturn = null }: { loginReturn?: LoginReturn | null }) {
+export default function App({ loginReturn: startReturn = null }: { loginReturn?: LoginReturn | null }) {
   const store = useStore();
+  // 웹은 앱을 열 때 주소로 받은 결과, 안드로이드 앱은 크롬 탭에서 로그인하고 돌아올 때마다 받은 결과
+  const [loginReturn, setLoginReturn] = useState(startReturn);
+  useEffect(() => listenAppLoginReturn(setLoginReturn), []);
   useAutoWeather();
   const returnBusy = useLoginReturn(loginReturn);
   const autoBusy = useGoogleAutoLogin(!!loginReturn);
