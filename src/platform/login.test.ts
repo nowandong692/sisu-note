@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeUrl, parseLoginReturn } from './login';
+import { appReturnUrl, authorizeUrl, parseLoginReturn, readAppReturn } from './login';
 
 const R = 'https://a.github.io/sisu-note/';
 const pending = (over: Record<string, unknown> = {}) => JSON.stringify({ state: 'S1', provider: 'kakao', purpose: 'login', hash: '#settings', at: 1000, ...over });
@@ -34,5 +34,24 @@ describe('로그인 주소', () => {
     const u = new URL(authorizeUrl('google', 'G', 'S', 'https://a.github.io/sisu-note/', 'CH'));
     expect(u.searchParams.get('scope')).toBe('openid');
     expect(u.searchParams.get('code_challenge')).toBe('CH');
+  });
+});
+
+describe('안드로이드 앱 로그인', () => {
+  it('앱에서 시작한 로그인만 앱으로 넘긴다', () => {
+    expect(appReturnUrl('?code=C&state=S1')).toBeNull();
+    expect(appReturnUrl('?state=app.S1')).toBeNull();
+    expect(appReturnUrl('?code=C&state=app.S1&scope=x')).toBe(
+      'intent://login?code=C&state=app.S1#Intent;scheme=kr.gukgungrok.app;package=kr.gukgungrok.app;end');
+    expect(appReturnUrl('?error=access_denied&state=app.S1')).toContain('error=access_denied');
+  });
+
+  it('앱으로 넘어온 주소에서 결과를 읽는다', () => {
+    const p = pending({ state: 'app.S1', provider: 'google', verifier: 'V' });
+    expect(readAppReturn('https://x/?code=C&state=app.S1', p, 2000, R)).toBeNull();
+    expect(readAppReturn('kr.gukgungrok.app://login?code=C&state=app.S1', p, 2000, R))
+      .toEqual({ ok: true, provider: 'google', purpose: 'login', code: 'C', verifier: 'V', redirect: R });
+    expect(readAppReturn('kr.gukgungrok.app://login/?code=C&state=app.S1', p, 2000, R)).toMatchObject({ ok: true });
+    expect(readAppReturn('kr.gukgungrok.app://login?code=C&state=app.XX', p, 2000, R)).toMatchObject({ ok: false });
   });
 });

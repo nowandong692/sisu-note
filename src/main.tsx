@@ -6,7 +6,8 @@ import { repository } from './storage';
 import './styles.css';
 import { applySavedAppearance } from './platform/theme';
 import { AdminPage } from './screens/AdminPage';
-import { takeLoginReturn } from './platform/login';
+import { appReturnUrl, takeLoginReturn } from './platform/login';
+import { isNativeApp } from './platform/native';
 
 applySavedAppearance();
 
@@ -23,12 +24,21 @@ const isAdmin = () => location.hash === '#admin';
 const admin = isAdmin();
 window.addEventListener('hashchange', () => { if (isAdmin() !== admin) location.reload(); });
 
+// 안드로이드 앱에서 시작한 로그인이 이 웹 주소로 돌아왔으면 (앱이 연 크롬 탭 안), 결과를 앱으로 넘기고 앱 화면은 그리지 않는다
+const toApp = isNativeApp() ? null : appReturnUrl(location.search);
+if (toApp) location.replace(toApp);
+
 // 카카오·구글 로그인 화면에서 돌아왔으면, 화면을 그리기 전에 주소를 원래 탭으로 돌려놓고 결과만 넘긴다
-const loginReturn = admin ? null : takeLoginReturn();
+const loginReturn = admin || toApp ? null : takeLoginReturn();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {admin ? <AdminPage /> : (
+    {toApp ? (
+      <div className="app"><section className="card" style={{ marginTop: 48, textAlign: 'center' }}>
+        <p>로그인했습니다. 국궁록 앱으로 돌아갑니다.</p>
+        <p><a className="btn" style={{ textDecoration: 'none' }} href={toApp}>앱으로 돌아가기</a></p>
+      </section></div>
+    ) : admin ? <AdminPage /> : (
       <StoreProvider repo={repository}>
         <App loginReturn={loginReturn} />
       </StoreProvider>

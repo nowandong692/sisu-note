@@ -4,6 +4,7 @@ import { restoreMessage } from '../domain/recordBackup';
 import { LOGINS_CHANGED as CHANGED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, type LoginReturn } from '../platform/login';
 import { loadGoogle, loginWithGoogleToken, promptGoogleAuto } from '../platform/googleAuto';
 import { OnlineError, onlineAvailable } from '../platform/online';
+import { isNativeApp } from '../platform/native';
 import { useStore } from './store';
 
 function errText(e: unknown) {
@@ -13,11 +14,12 @@ function errText(e: unknown) {
 /** 로그인 회사에서 돌아왔을 때: 연결하거나, 복구 코드를 되찾아 기록을 되살린다 */
 export function useLoginReturn(ret: LoginReturn | null): string | null {
   const store = useStore();
-  const done = useRef(false);
+  // 마지막으로 처리한 결과. 앱에서는 로그인할 때마다 새 결과가 온다
+  const done = useRef<LoginReturn | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => {
-    if (!ret || !store.loaded || done.current) return;
-    done.current = true;
+    if (!ret || !store.loaded || done.current === ret) return;
+    done.current = ret;
     if (!ret.ok) { toast(ret.message); return; }
     const name = PROVIDER_NAME[ret.provider];
     void (async () => {
@@ -78,7 +80,8 @@ export function useGoogleAutoLogin(skip: boolean): string | null {
   useEffect(() => {
     // 그사이 순을 저장했거나 다른 방법으로 이어 쓰게 됐으면 구글 창을 거둔다
     if (!fresh) { autoCancel?.(); autoCancel = null; return; }
-    if (skip || autoStarted || !onlineAvailable() || !navigator.onLine) return;
+    // 안드로이드 앱 안 화면에서는 구글 원탭이 뜨지 않는다 (버튼으로 로그인한다)
+    if (skip || autoStarted || isNativeApp() || !onlineAvailable() || !navigator.onLine) return;
     try { if (sessionStorage.getItem(AUTO_TRIED)) return; } catch { /* 그대로 한 번 해 본다 */ }
     autoStarted = true;
     void (async () => {

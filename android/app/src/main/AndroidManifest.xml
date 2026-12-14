@@ -18,6 +18,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- 카카오·구글 로그인 결과: 웹 주소로 돌아온 화면이 kr.gukgungrok.app://login?... 으로 넘겨준다 (src/platform/login.ts) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="@string/custom_url_scheme" android:host="login" />
+            </intent-filter>
         </activity>
 
         <provider
