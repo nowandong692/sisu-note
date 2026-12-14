@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '../components/ui';
 import { restoreMessage } from '../domain/recordBackup';
-import { LOGINS_CHANGED as CHANGED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, type LoginReturn } from '../platform/login';
+import { LOGINS_CHANGED as CHANGED, LOGIN_RESTORED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, type LoginReturn } from '../platform/login';
 import { loadGoogle, loginWithGoogleToken, promptGoogleAuto } from '../platform/googleAuto';
 import { OnlineError, onlineAvailable } from '../platform/online';
 import { isNativeApp } from '../platform/native';
@@ -36,6 +36,7 @@ export function useLoginReturn(ret: LoginReturn | null): string | null {
           const key = await loginForKey(ret);
           const r = await store.restoreOnline(key);
           toast(restoreMessage(r));
+          window.dispatchEvent(new Event(LOGIN_RESTORED));
         }
       } catch (e) {
         toast(errText(e));
@@ -98,6 +99,7 @@ export function useGoogleAutoLogin(skip: boolean): string | null {
               const key = await loginWithGoogleToken(credential);
               const r = await storeRef.current.restoreOnline(key);
               toast(restoreMessage(r));
+              window.dispatchEvent(new Event(LOGIN_RESTORED));
             } catch (e) {
               // 서버에 016이 아직 없으면 조용히 넘어간다. 연결 안 된 계정 등은 알려 준다
               if (!(e instanceof OnlineError && e.code === 'missing')) toast(errText(e));

@@ -16,6 +16,8 @@ export const PROVIDER_NAME: Record<LoginProvider, string> = { kakao: '카카오'
 const PENDING = 'sisu-login-pending';
 /** 연결을 바꾸면 알리는 창 이벤트 (설정의 로그인 연결 칸이 다시 읽는다) */
 export const LOGINS_CHANGED = 'sisu-logins-changed';
+/** 로그인으로 기록을 되찾으면 알리는 창 이벤트 (열려 있는 복구 코드 입력 칸을 닫는다) */
+export const LOGIN_RESTORED = 'sisu-login-restored';
 const TTL = 15 * 60 * 1000;
 
 interface Pending { state: string; provider: LoginProvider; purpose: LoginPurpose; verifier?: string; hash: string; at: number }
