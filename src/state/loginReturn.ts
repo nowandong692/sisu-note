@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '../components/ui';
 import { restoreMessage } from '../domain/recordBackup';
-import { LOGINS_CHANGED as CHANGED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, type LoginReturn } from '../platform/login';
+import { LOGINS_CHANGED as CHANGED, LOGIN_RESTORED, PROVIDER_NAME, linkLogin, loginForKey, loginProviders, rememberLastLogin, type LoginReturn } from '../platform/login';
 import { loadGoogle, loginWithGoogleToken, promptGoogleAuto } from '../platform/googleAuto';
 import { OnlineError, onlineAvailable } from '../platform/online';
 import { isNativeApp } from '../platform/native';
@@ -29,13 +29,16 @@ export function useLoginReturn(ret: LoginReturn | null): string | null {
           if (!key) { toast('먼저 닉네임을 정해 랭킹에 참여한 뒤 연결해 주세요.'); return; }
           setBusy(`${name} 계정을 연결하는 중…`);
           await linkLogin(key, ret);
+          rememberLastLogin(ret.provider);
           toast(`${name} 계정을 연결했습니다. 다음부터는 ${name} 로그인으로 기록을 되찾을 수 있습니다`);
           window.dispatchEvent(new Event(CHANGED));
         } else {
           setBusy(`${name} 로그인으로 기록을 불러오는 중…`);
           const key = await loginForKey(ret);
           const r = await store.restoreOnline(key);
+          rememberLastLogin(ret.provider);
           toast(restoreMessage(r));
+          window.dispatchEvent(new Event(LOGIN_RESTORED));
         }
       } catch (e) {
         toast(errText(e));
@@ -97,7 +100,9 @@ export function useGoogleAutoLogin(skip: boolean): string | null {
             try {
               const key = await loginWithGoogleToken(credential);
               const r = await storeRef.current.restoreOnline(key);
+              rememberLastLogin('google');
               toast(restoreMessage(r));
+              window.dispatchEvent(new Event(LOGIN_RESTORED));
             } catch (e) {
               // 서버에 016이 아직 없으면 조용히 넘어간다. 연결 안 된 계정 등은 알려 준다
               if (!(e instanceof OnlineError && e.code === 'missing')) toast(errText(e));

@@ -16,6 +16,8 @@ export const PROVIDER_NAME: Record<LoginProvider, string> = { kakao: '카카오'
 const PENDING = 'sisu-login-pending';
 /** 연결을 바꾸면 알리는 창 이벤트 (설정의 로그인 연결 칸이 다시 읽는다) */
 export const LOGINS_CHANGED = 'sisu-logins-changed';
+/** 로그인으로 기록을 되찾으면 알리는 창 이벤트 (열려 있는 복구 코드 입력 칸을 닫는다) */
+export const LOGIN_RESTORED = 'sisu-login-restored';
 const TTL = 15 * 60 * 1000;
 
 interface Pending { state: string; provider: LoginProvider; purpose: LoginPurpose; verifier?: string; hash: string; at: number }
@@ -204,6 +206,23 @@ function readLoginReturn(): LoginReturn | null {
 }
 
 /** 지금 복구 코드에 연결된 로그인 */
+export interface LinkedLogin { provider: LoginProvider; since: string | null }
+
+/** 지금 복구 코드에 연결된 로그인과 연결한 날 (예전에 다른 기기에서 연결한 것도 들어 있다) */
+export async function myLoginRows(key: string): Promise<LinkedLogin[]> {
+  const rows = await rpc<{ provider: LoginProvider; created_at?: string | null }[]>('my_logins', { p_key: key });
+  return (rows ?? []).map((r) => ({ provider: r.provider, since: r.created_at ?? null }));
+}
+
+const LAST = 'sisu-login-last';
+/** 이 기기에서 마지막으로 로그인(되찾기·연결)에 쓴 회사를 적어 둔다 */
+export function rememberLastLogin(p: LoginProvider): void {
+  try { localStorage.setItem(LAST, p); } catch { /* 못 적어도 된다 */ }
+}
+export function lastLogin(): LoginProvider | null {
+  try { const v = localStorage.getItem(LAST); return v === 'kakao' || v === 'google' ? v : null; } catch { return null; }
+}
+
 export async function myLogins(key: string): Promise<LoginProvider[]> {
   const rows = await rpc<{ provider: LoginProvider }[]>('my_logins', { p_key: key });
   return (rows ?? []).map((r) => r.provider);

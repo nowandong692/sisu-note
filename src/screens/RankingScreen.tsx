@@ -12,7 +12,7 @@ import {
 } from '../domain/ranking';
 import { today } from '../domain/util';
 import { OnlineError, normalizeRecoveryCode, onlineAvailable, rpc } from '../platform/online';
-import { loginProviders, myLogins } from '../platform/login';
+import { LOGIN_RESTORED, loginProviders, myLogins } from '../platform/login';
 import { useStore } from '../state/store';
 import { INFO } from '../components/icons';
 import { ClubSheet } from '../components/ClubSheet';
@@ -58,6 +58,12 @@ export function RestoreForm({ onBack, onDone, backLabel = '새 닉네임 정하�
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // 위 버튼으로 로그인해 되찾았으면 이 입력 칸을 닫는다 (안드로이드 앱은 화면을 새로 열지 않고 돌아온다)
+  useEffect(() => {
+    if (!onDone) return;
+    window.addEventListener(LOGIN_RESTORED, onDone);
+    return () => window.removeEventListener(LOGIN_RESTORED, onDone);
+  }, [onDone]);
   const restore = async () => {
     setBusy(true); setErr('');
     try {
