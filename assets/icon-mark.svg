@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 국궁록 아이콘 무늬 (바탕 없음). 모든 아이콘의 원본: 가운데 원(지름 512) 안에 들어가게 그린다.
+       바꾼 뒤 `node scripts/app-icons.mjs`로 웹·안드로이드 아이콘을 다시 만든다. -->
+  <rect x="156" y="70" width="200" height="290" rx="6" fill="#1A2130"/>
+  <rect x="182" y="100" width="148" height="34" fill="#F3ECDD"/>
+  <circle cx="256" cy="250" r="58" fill="#E5231B"/>
+  <circle cx="136" cy="420" r="22" fill="#E5231B"/>
+  <circle cx="196" cy="420" r="22" fill="#E5231B"/>
+  <circle cx="256" cy="420" r="18.5" fill="none" stroke="#1A2130" stroke-width="7"/>
+  <circle cx="316" cy="420" r="22" fill="#E5231B"/>
+  <circle cx="376" cy="420" r="22" fill="#E5231B"/>
+</svg>
