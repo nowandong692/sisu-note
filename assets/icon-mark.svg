@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 국궁록 아이콘 무늬 (바탕 없음): 홍심에 살이 꽂힌 과녁. 모든 아이콘의 원본이며 가운데 원(지름 512) 안에 들어가게 그린다.
+       바꾼 뒤 `node scripts/app-icons.mjs`로 웹·안드로이드 아이콘을 다시 만든다. -->
+  <g transform="translate(121.2 72.4) scale(1.08)">
+    <rect width="220" height="340" fill="#EEEEEE"/>
+    <rect x="31" y="36" width="158" height="41" fill="#000000"/>
+    <rect x="31" y="119" width="158" height="185" fill="#000000"/>
+    <circle cx="110" cy="212" r="62" fill="#FF0A14"/>
+  </g>
+  <g transform="rotate(-38 240 301.36)">
+    <rect x="232" y="295.36" width="250" height="12" rx="6" fill="#D9B77A"/>
+    <path d="M420 295.36 l40 -26 l30 0 l-30 26 z" fill="#F4F1EA"/>
+    <path d="M420 307.36 l40 26 l30 0 l-30 -26 z" fill="#F4F1EA"/>
+  </g>
+</svg>

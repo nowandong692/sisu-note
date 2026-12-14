@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- 안드로이드 적응형 아이콘 앞면: 바깥 1/3은 기기마다 잘리므로 과녁을 가운데 안전 영역 안에 둔다 -->
-  <g transform="translate(256 256) scale(0.62) translate(-256 -256)">
-    <rect x="146" y="86" width="220" height="340" fill="#EEEEEE"/>
-    <rect x="177" y="122" width="155" height="41" fill="#000000"/>
-    <rect x="179" y="205" width="155" height="185" fill="#000000"/>
-    <circle cx="256" cy="298" r="62" fill="#FF0A14"/>
-  </g>
-</svg>
