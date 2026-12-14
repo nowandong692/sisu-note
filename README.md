@@ -28,7 +28,7 @@ npm run build    # dist/ 에 PWA 빌드
 | 경로 | 내용 |
 | --- | --- |
 | `src/domain/` | 화면과 무관한 규칙: 과녁 판정(`target.ts`), 통계(`stats.ts`), CSV, 예시 데이터 |
-| `src/storage/` | 저장소. `Repository` 인터페이스 하나로만 읽고 쓴다. 지금은 IndexedDB(Dexie) 구현 |
+| `src/storage/` | 저장소. `Repository` 인터페이스 하나로만 읽고 쓴다. 웹은 IndexedDB(Dexie), 안드로이드 앱은 SQLite 구현 |
 | `android/` | 안드로이드 앱 프로젝트 (Capacitor) |
 | `src/platform/` | 파일 저장처럼 기기마다 다른 기능을 감싼 함수 |
 | `src/state/` | 화면이 쓰는 데이터와 동작 (React context) |
@@ -51,7 +51,8 @@ npm run android        # 위 두 단계 + Android Studio 열기
 - 배포 때마다 새로 받는 활터 목록·대회 일정·중계 영상, 개인정보처리방침·이용약관은 웹 사이트(`VITE_WEB_URL`)에서 읽습니다. 도메인을 옮기면 `.env.app`만 바꿉니다.
 - CSV 내보내기는 다운로드 대신 안드로이드 공유 창으로 보냅니다 (`src/platform/files.ts`).
 - 카카오·구글 로그인은 크롬 탭으로 엽니다 (구글은 앱 안 화면에서의 로그인을 막습니다). 돌아오는 주소는 웹과 같은 `VITE_WEB_URL`이라 콘솔에 새로 등록할 것이 없고, 그 웹 화면이 `state`가 `app.`으로 시작하면 결과를 `kr.gukgungrok.app://login`으로 앱에 넘깁니다. 그래서 웹 사이트가 이 코드로 배포돼 있어야 앱 로그인이 됩니다. 구글 원탭 자동 로그인은 앱에서 쓰지 않습니다.
-- 기록은 지금 앱 안 WebView의 IndexedDB에 둡니다 (안드로이드는 앱을 지우기 전에는 지우지 않습니다). SQLite로 옮기는 것은 다음 단계입니다.
+- 기록(장비·순·하루 메모·설정)은 앱 안 SQLite 파일(`databases/gukgungrokSQLite.db`)에 둡니다 (`@capacitor-community/sqlite`, 암호화 끔). 웹은 그대로 IndexedDB입니다.
+- 예전 앱(WebView IndexedDB에 기록하던 시험판)에서 올리면, 처음 열 때 기록을 SQLite로 한 번 옮기고 옮겼다고 적어 둡니다. 예전 저장소는 지우지 않고 사본으로 남깁니다. 옮기기가 끊기면 다음 실행 때 다시 합니다.
 - 카카오맵은 카카오 개발자 콘솔의 JavaScript SDK 도메인에 `https://localhost`를 더해야 앱에서 뜹니다.
 
 PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-debug-apk`.
