@@ -162,15 +162,47 @@ export function InfoToggle({ label, note, children }: { label: string; note?: Re
   );
 }
 
-/** 내용에 맞춰 높이가 늘어나는 입력 칸 (아주 길면 화면 60%에서 멈추고 칸 안에서 스크롤) */
+/** 글 높이에 맞춰 칸 높이를 정한다. 숨은 칸(다른 탭)은 높이를 잴 수 없어 그대로 둔다. */
+function fitHeight(el: HTMLTextAreaElement) {
+  if (!el.getClientRects().length) return;
+  el.style.height = 'auto';
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${el.scrollHeight + border}px`;
+}
+
+/**
+ * 내용에 맞춰 높이가 늘어나는 입력 칸 (아주 길면 화면 60%에서 멈추고 칸 안에서 스크롤).
+ * 글이 바뀔 때만 재면, 다른 탭에 숨어 있을 때 채워진 글(앱을 다른 탭에서 연 때, 복구)이나
+ * 나중에 바뀐 글자 크기·글꼴·칸 너비에서는 높이가 맞지 않아 둘째 줄부터 잘렸다.
+ * 칸 크기가 바뀌면(숨었다 보일 때 포함) 다시 재고, 글꼴을 다 받으면 한 번 더 잰다.
+ */
 export function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
+    if (ref.current) fitHeight(ref.current);
+  }, [props.value]);
+  useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.height = 'auto';
-    const border = el.offsetHeight - el.clientHeight;
-    el.style.height = `${el.scrollHeight + border}px`;
-  }, [props.value]);
+    let width = -1;
+    let fontSize = '';
+    const refit = () => {
+      // 높이만 바뀐 것(방금 맞춘 것)은 다시 재지 않는다. 너비나 글자 크기가 바뀌었을 때만
+      const w = el.clientWidth;
+      const f = getComputedStyle(el).fontSize;
+      if (w === width && f === fontSize) return;
+      width = w;
+      fontSize = f;
+      fitHeight(el);
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
+    ro?.observe(el);
+    // 글자 크기 설정은 <html data-text>로 바뀐다
+    const mo = new MutationObserver(refit);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-text'] });
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) fitHeight(el); });
+    return () => { live = false; ro?.disconnect(); mo.disconnect(); };
+  }, []);
   return <textarea {...props} ref={ref} className={`autogrow ${props.className ?? ''}`} />;
 }
