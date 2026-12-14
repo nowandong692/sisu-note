@@ -39,6 +39,21 @@ export class IndexedDbRepository implements Repository {
     return { gear, ends, days, settings };
   }
 
+  /** 안드로이드 앱이 SQLite로 옮길 때 읽는다. 설정은 기본값을 섞지 않고 저장된 그대로(없으면 undefined) */
+  async loadForMigration() {
+    const [gear, ends, days, s] = await Promise.all([
+      this.db.gear.toArray(),
+      this.db.ends.toArray(),
+      this.db.days.toArray(),
+      this.db.kv.get('settings'),
+    ]);
+    return { gear, ends, days, settings: s?.value as Partial<Settings> | undefined };
+  }
+
+  close() {
+    this.db.close();
+  }
+
   async putGear(g: Gear) {
     await this.db.gear.put(g);
   }

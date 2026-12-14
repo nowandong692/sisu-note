@@ -13,6 +13,13 @@ const config: CapacitorConfig = {
     // 앱 안 화면 주소는 https://localhost. 카카오맵 키에 이 주소를 사이트 도메인으로 등록해야 지도가 뜬다
     allowMixedContent: false,
   },
+  plugins: {
+    // 기록 저장소(SQLite). 암호화는 쓰지 않는다: 켜 두면 암호 키를 기기 키 저장소에 두는데,
+    // 안드로이드 백업으로 새 폰에 앱 데이터만 복원되면 그 키가 없어 앱이 열리지 않는 일이 생긴다
+    CapacitorSQLite: {
+      androidIsEncryption: false,
+    },
+  },
 };
 
 export default config;

@@ -2,8 +2,8 @@ import type { DayNote, End, Gear, Settings } from '../domain/types';
 
 /**
  * 앱이 데이터를 읽고 쓰는 유일한 통로.
- * 웹(PWA)에서는 IndexedDB 구현을 쓰고, 나중에 Capacitor 앱에서는
- * 같은 인터페이스의 SQLite 구현으로 바꿔 끼운다 (iOS는 웹 저장소를 지울 수 있음).
+ * 웹(PWA)에서는 IndexedDB 구현을 쓰고, 안드로이드(Capacitor) 앱에서는
+ * 같은 인터페이스의 SQLite 구현을 쓴다 (웹뷰 저장소는 기기가 지울 수 있음): storage/index.ts
  */
 export interface Repository {
   loadAll(): Promise<{ gear: Gear[]; ends: End[]; days: DayNote[]; settings: Settings }>;
