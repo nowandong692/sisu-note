@@ -62,8 +62,8 @@ PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡�
 1. 업로드 키를 한 번 만들어 안전한 곳에 백업합니다 (잃으면 구글에 재설정 요청을 해야 합니다).
    `keytool -genkey -v -keystore android/upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 비밀번호를 채웁니다. 두 파일 모두 저장소에 올라가지 않습니다.
-3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`를 플레이 콘솔에 올립니다.
-4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올립니다.
+3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/gukgungrok-<버전>-release.aab`를 플레이 콘솔에 올립니다.
+4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리고, `versionName`도 새 버전으로 바꿉니다. 설치 파일 이름(`gukgungrok-<versionName>-…`)에 이 버전이 들어갑니다.
 
 아이콘 원본은 `assets/icon-mark.svg` 하나입니다. 바꾼 뒤 `node scripts/app-icons.mjs`로 웹 아이콘, 안드로이드 런처 아이콘, 시작 화면 원본(`assets/splash*.png`)을 다시 만듭니다 (Playwright 크로미엄 필요). 시작 화면은 이어서 `npx @capacitor/assets generate --android --iconBackgroundColor '#1A2130' --splashBackgroundColor '#1A2130' --splashBackgroundColorDark '#1A2130'`로 만들고, 이 명령이 런처 아이콘을 작게 덮어쓰므로 `node scripts/app-icons.mjs`를 한 번 더 돌립니다.
 

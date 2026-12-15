@@ -45,6 +45,11 @@ android {
     }
 }
 
+// 설치 파일 이름에 버전을 넣는다: gukgungrok-0.1.0-debug.apk, gukgungrok-0.1.0-release.aab
+base {
+    archivesName = "gukgungrok-${android.defaultConfig.versionName}"
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'

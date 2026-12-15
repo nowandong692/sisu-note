@@ -1,7 +1,8 @@
 name: Android
 
 # 안드로이드 앱이 빌드되는지 확인하고, 폰에 바로 깔아 볼 수 있는 시험용 APK를 만든다.
-# 결과 화면(Actions → 이 실행 → Artifacts)의 국궁록-debug-apk를 받아 폰에 설치한다.
+# 결과 화면(Actions → 이 실행 → Artifacts)의 국궁록-<버전>-debug-apk를 받아 폰에 설치한다.
+# 안에 든 파일 이름은 gukgungrok-<버전>-debug.apk (버전은 android/app/build.gradle의 versionName).
 # 플레이 스토어에 올리는 서명된 AAB는 업로드 키가 있는 컴퓨터에서 만든다 (README의 "안드로이드 앱").
 on:
   pull_request:
@@ -32,8 +33,12 @@ jobs:
       - name: 시험용 APK 빌드
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      - name: 앱 버전 읽기
+        id: ver
+        run: echo "name=$(grep -oP 'versionName\s+"\K[^"]+' android/app/build.gradle)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: 국궁록-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: 국궁록-${{ steps.ver.outputs.name }}-debug-apk
+          path: android/app/build/outputs/apk/debug/gukgungrok-${{ steps.ver.outputs.name }}-debug.apk
+          if-no-files-found: error
           retention-days: 14
