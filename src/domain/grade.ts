@@ -28,7 +28,7 @@ export interface Grade {
   min: number;
 }
 
-/** 10중은 관중 랭킹 기준이자 대회 입상권(15시 10중)이라 백은의 경계로 둔다 */
+/** 10중은 일간 관중 랭킹 기준이자 대회 입상권(15시 10중)이라 백은의 경계로 둔다 */
 export const GRADES: Grade[] = [
   { level: 1, id: 'wood', name: '나무', min: 0 },
   { level: 2, id: 'iron', name: '무쇠', min: 4 },

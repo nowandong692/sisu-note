@@ -30,6 +30,20 @@ describe('랭킹', () => {
     expect(rankPeriod([archer('a', 29, four)], 'month')).toEqual([]);
   });
 
+  it('주간·월간은 평균 제약 없이 상위 30명까지', () => {
+    const low = archer('low', 10, [T, F, F, F, F]); // 15시 3중
+    expect(eligibility(low, 'week')).toBe('ok');
+    expect(rankPeriod([low], 'week')).toHaveLength(1);
+    expect(rankPeriod([archer('m', 30, [F, F, F, F, F])], 'month')).toHaveLength(1);
+    const list = Array.from({ length: 35 }, (_, i) => archer(`p${i}`, 10 + i, [T, F, F, F, F]));
+    const r = rankPeriod(list, 'week');
+    expect(r).toHaveLength(30);
+    expect(r[29].order).toBe(30);
+    expect(r[0].name).toBe('p34');
+    expect(rankPeriod(list.map((a) => ({ ...a, ends: a.ends + 20, hits: a.hits + 20 })), 'month')).toHaveLength(30);
+    expect(rankPeriod(Array.from({ length: 35 }, (_, i) => archer(`d${i}`, 3 + i, [T, T, T, T, F])), 'day')).toHaveLength(35);
+  });
+
   it('1위 1명, 2위 2명, 3위 3명, 나머지는 장려상', () => {
     const list = Array.from({ length: 8 }, (_, i) => archer(`p${i}`, 3 + i, [T, T, T, T, T]));
     expect(rankPeriod(list, 'day').map((x) => x.place)).toEqual([1, 2, 2, 3, 3, 3, 0, 0]);
