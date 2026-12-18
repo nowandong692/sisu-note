@@ -55,7 +55,9 @@ npm run android        # 위 두 단계 + Android Studio 열기
 - 예전 앱(WebView IndexedDB에 기록하던 시험판)에서 올리면, 처음 열 때 기록을 SQLite로 한 번 옮기고 옮겼다고 적어 둡니다. 예전 저장소는 지우지 않고 사본으로 남깁니다. 옮기기가 끊기면 다음 실행 때 다시 합니다.
 - 카카오맵은 카카오 개발자 콘솔의 JavaScript SDK 도메인에 `https://localhost`를 더해야 앱에서 뜹니다.
 
-PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-debug-apk`.
+PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-<버전>-빌드<번호>`.
+시험용 APK는 저장소의 `android/app/debug.keystore`로 늘 같은 키로 서명되므로, 새 APK를 받아 그대로 깔면 기존 앱 위에 덮어 설치되고 기록도 남습니다.
+(이 키를 쓰기 전에 받은 APK가 깔려 있다면 한 번만 지우고 다시 깔아야 합니다.)
 
 ### 플레이 스토어용 빌드
 
