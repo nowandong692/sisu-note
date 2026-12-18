@@ -5,7 +5,8 @@ import { formatDate } from './util';
  * 온라인 랭킹 규칙.
  *
  * - 기간: 하루(일간), 월요일부터 일요일(주간), 달력의 한 달(월간). 날짜는 한국 시간.
- * - 관중 랭킹 대상: 그 기간에 최소 순 수(일 3순, 주 10순, 월 30순) 이상 기록하고, 15시(3순) 기준 평균 10중 이상인 궁사
+ * - 관중 랭킹 대상: 그 기간에 최소 순 수(일 3순, 주 10순, 월 30순) 이상 기록한 궁사.
+ *   일간은 15시(3순) 기준 평균 10중 이상이어야 하고, 주간·월간은 평균 제약 없이 상위 30명까지 보여 준다.
  * - 순서: 15시 기준 평균이 높은 순. 같으면 순을 더 많이 쏜 궁사, 그래도 같으면 선다시수
  *   (기간의 첫 시부터 차례로 견주어 먼저 맞힌 궁사가 앞선다. 대한궁도협회 대회 요강의 동시수 처리 방식)
  * - 시상: 1위 1명, 2위 2명, 3위 3명, 그 밖의 대상자는 장려상
@@ -14,8 +15,10 @@ import { formatDate } from './util';
 export type RankPeriod = 'day' | 'week' | 'month';
 
 export const MIN_ENDS: Record<RankPeriod, number> = { day: 3, week: 10, month: 30 };
-/** 15시 기준 평균 이 이상이어야 순위에 든다 */
-export const MIN_PER_15 = 10;
+/** 15시 기준 평균 이 이상이어야 순위에 든다 (0이면 제약 없음) */
+export const MIN_PER_15: Record<RankPeriod, number> = { day: 10, week: 0, month: 0 };
+/** 관중 랭킹에 보여 줄 인원 (null이면 대상자 모두) */
+export const HITS_TOP: Record<RankPeriod, number | null> = { day: null, week: 30, month: 30 };
 /** 1위 1명, 2위 2명, 3위 3명 */
 export const PLACE_SLOTS = [1, 2, 3] as const;
 /** 습사량 랭킹에 보여 줄 인원 */
@@ -74,13 +77,15 @@ export const per15Of = (t: { ends: number; hits: number }) => (t.ends ? (t.hits 
 /** 관중 랭킹 대상인지, 아니면 왜 아닌지 */
 export function eligibility(t: { ends: number; hits: number }, p: RankPeriod): 'ok' | 'ends' | 'average' {
   if (t.ends < MIN_ENDS[p]) return 'ends';
-  return per15Of(t) >= MIN_PER_15 ? 'ok' : 'average';
+  return per15Of(t) >= MIN_PER_15[p] ? 'ok' : 'average';
 }
 
 /** 한 기간의 관중 랭킹 */
 export function rankPeriod(totals: ArcherTotal[], p: RankPeriod): RankRow[] {
   const rows = totals.filter((t) => eligibility(t, p) === 'ok');
   rows.sort((x, y) => (y.hits * x.ends - x.hits * y.ends) || (y.ends - x.ends) || compareSeondasisu(x.seq, y.seq));
+  const top = HITS_TOP[p];
+  if (top !== null) rows.length = Math.min(rows.length, top);
   let slot = 0, left: number = PLACE_SLOTS[0];
   return rows.map((r, i) => {
     let place: RankRow['place'] = 0;

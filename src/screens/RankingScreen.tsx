@@ -7,7 +7,7 @@ import { ConfirmButton, Sheet, toast } from '../components/ui';
 import { restoreMessage } from '../domain/recordBackup';
 import { LoginButtons } from '../components/LoginButtons';
 import {
-  MIN_ENDS, MIN_PER_15, VOLUME_TOP, eligibility, per15Of, periodLabel, periodStart, rankPeriod, rankVolume, shiftPeriod,
+  HITS_TOP, MIN_ENDS, MIN_PER_15, VOLUME_TOP, eligibility, per15Of, periodLabel, periodStart, rankPeriod, rankVolume, shiftPeriod,
   type ArcherTotal, type RankPeriod, type RankRow,
 } from '../domain/ranking';
 import { today } from '../domain/util';
@@ -179,7 +179,8 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
         <h4>관중 랭킹</h4>
         <ul>
           <li>점수는 기간 안 모든 순의 15시(3순) 기준 평균 중 수입니다.</li>
-          <li>{PERIODS.map(([p, l]) => `${l} ${MIN_ENDS[p]}순`).join(', ')} 이상 쏘고, 평균 {MIN_PER_15}중 이상인 궁사만 순위에 듭니다.</li>
+          <li>{PERIODS.map(([p, l]) => `${l} ${MIN_ENDS[p]}순`).join(', ')} 이상 쏘면 순위에 듭니다.</li>
+          <li>일간은 평균 {MIN_PER_15.day}중 이상인 궁사만 오르고, 주간·월간은 평균과 상관없이 상위 {HITS_TOP.week}명까지 보여 줍니다.</li>
           <li>1위 1명, 2위 2명, 3위 3명이고 나머지는 장려상입니다.</li>
           <li>평균이 같으면 순을 더 많이 쏜 궁사, 그다음은 선다시수(앞에서부터 먼저 맞힌 쪽)로 정합니다.</li>
         </ul>
@@ -278,7 +279,9 @@ function RankingBoard({ active }: { active: boolean }) {
     if (kind === 'volume') return `내 기록: ${mine.ends}순 · TOP ${VOLUME_TOP} 밖입니다.`;
     const why = eligibility(mine, period);
     const base = `내 기록: ${mine.ends}순 · 15시 평균 ${fmt1(per15Of(mine))}중`;
-    return why === 'ends' ? `${base} · ${MIN_ENDS[period]}순부터 순위에 듭니다.` : `${base} · 평균 ${MIN_PER_15}중부터 순위에 듭니다.`;
+    if (why === 'ends') return `${base} · ${MIN_ENDS[period]}순부터 순위에 듭니다.`;
+    if (why === 'average') return `${base} · 평균 ${MIN_PER_15[period]}중부터 순위에 듭니다.`;
+    return `${base} · 상위 ${HITS_TOP[period]}명 밖입니다.`;
   })();
 
   return (
@@ -320,7 +323,7 @@ function RankingBoard({ active }: { active: boolean }) {
         {rows && ranked.length === 0 && (
           <div className="empty small">
             {kind === 'hits'
-              ? `아직 순위에 든 궁사가 없습니다. ${MIN_ENDS[period]}순 이상, 15시 평균 ${MIN_PER_15}중 이상이면 순위에 듭니다.`
+              ? `아직 순위에 든 궁사가 없습니다. ${MIN_ENDS[period]}순 이상${MIN_PER_15[period] ? `, 15시 평균 ${MIN_PER_15[period]}중 이상` : ''}이면 순위에 듭니다.`
               : '이 기간에 올라온 순이 없습니다.'}
           </div>
         )}

@@ -14,7 +14,7 @@ export function GradeHelp() {
       <ul className="grade-steps">{GRADES.map((x, i) => (
         <li key={x.id}><GradeMark grade={x} size={22} /> <b>{gradeTitle(x)}</b> <span className="muted">{i === 0 ? `${GRADES[1].min}중 미만` : GRADES[i + 1] ? `${x.min}~${GRADES[i + 1].min}중` : `${x.min}중 이상`}</span></li>
       ))}</ul>
-      <p>10중은 관중 랭킹에 드는 기준이자 대회 입상권(15시 10중)이라 백은 과녁의 경계로 두었습니다.</p>
+      <p>10중은 일간 관중 랭킹에 드는 기준이자 대회 입상권(15시 10중)이라 백은 과녁의 경계로 두었습니다.</p>
       <p><b>올라가는 것은 바로</b> 됩니다. <b>내려가는 것은 {GRADE_HOLD_DAYS}일 기다립니다.</b> 지난 {GRADE_HOLD_DAYS}일 안에 이룬 가장 높은 등급을 보여 줍니다. 습사를 쉬는 동안에는 내려가지 않습니다.</p>
       <p>등급은 앱 안의 기록으로 매기는 것이라 협회의 단과는 다릅니다. 지난 순을 고치거나 지우면 다시 계산합니다.</p>
       <p><b>단은 무궁화로</b> 답니다. 설정에 단을 넣으면 과녁 테두리에 무궁화가 핍니다. 1~4단은 위쪽에 단 수만큼, 5~8단은 위쪽 네 송이에 아래쪽으로 더하고, 9단(신궁)은 홍심도 무궁화가 됩니다.</p>
