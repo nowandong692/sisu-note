@@ -55,15 +55,17 @@ npm run android        # 위 두 단계 + Android Studio 열기
 - 예전 앱(WebView IndexedDB에 기록하던 시험판)에서 올리면, 처음 열 때 기록을 SQLite로 한 번 옮기고 옮겼다고 적어 둡니다. 예전 저장소는 지우지 않고 사본으로 남깁니다. 옮기기가 끊기면 다음 실행 때 다시 합니다.
 - 카카오맵은 카카오 개발자 콘솔의 JavaScript SDK 도메인에 `https://localhost`를 더해야 앱에서 뜹니다.
 
-PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-debug-apk`.
+PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡니다: Actions → 실행 → Artifacts → `국궁록-<버전>-빌드<번호>`.
+시험용 APK는 저장소의 `android/app/debug.keystore`로 늘 같은 키로 서명되므로, 새 APK를 받아 그대로 깔면 기존 앱 위에 덮어 설치되고 기록도 남습니다.
+(이 키를 쓰기 전에 받은 APK가 깔려 있다면 한 번만 지우고 다시 깔아야 합니다.)
 
 ### 플레이 스토어용 빌드
 
 1. 업로드 키를 한 번 만들어 안전한 곳에 백업합니다 (잃으면 구글에 재설정 요청을 해야 합니다).
    `keytool -genkey -v -keystore android/upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 비밀번호를 채웁니다. 두 파일 모두 저장소에 올라가지 않습니다.
-3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`를 플레이 콘솔에 올립니다.
-4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올립니다.
+3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/gukgungrok-<버전>-release.aab`를 플레이 콘솔에 올립니다.
+4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리고, `versionName`도 새 버전으로 바꿉니다. 설치 파일 이름(`gukgungrok-<versionName>-…`)에 이 버전이 들어갑니다.
 
 아이콘 원본은 `assets/icon-mark.svg` 하나입니다. 바꾼 뒤 `node scripts/app-icons.mjs`로 웹 아이콘, 안드로이드 런처 아이콘, 시작 화면 원본(`assets/splash*.png`)을 다시 만듭니다 (Playwright 크로미엄 필요). 시작 화면은 이어서 `npx @capacitor/assets generate --android --iconBackgroundColor '#1A2130' --splashBackgroundColor '#1A2130' --splashBackgroundColorDark '#1A2130'`로 만들고, 이 명령이 런처 아이콘을 작게 덮어쓰므로 `node scripts/app-icons.mjs`를 한 번 더 돌립니다.
 

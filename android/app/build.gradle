@@ -25,6 +25,14 @@ android {
         }
     }
     signingConfigs {
+        // 시험용(debug) APK를 늘 같은 키로 서명한다. 빌드할 때마다 키가 달라지면 폰에서 덮어 설치가 안 되고
+        // 앱을 지웠다가 다시 깔아야 한다. 이 키는 시험용이라 저장소에 함께 둔다 (스토어용 업로드 키와는 별개).
+        debug {
+            storeFile = file('debug.keystore')
+            storePassword = 'android'
+            keyAlias = 'androiddebugkey'
+            keyPassword = 'android'
+        }
         release {
             if (keystorePropsFile.exists()) {
                 storeFile = rootProject.file(keystoreProps['storeFile'])
@@ -43,6 +51,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+}
+
+// 설치 파일 이름에 버전을 넣는다: gukgungrok-0.1.0-debug.apk, gukgungrok-0.1.0-release.aab
+base {
+    archivesName = "gukgungrok-${android.defaultConfig.versionName}"
 }
 
 repositories {

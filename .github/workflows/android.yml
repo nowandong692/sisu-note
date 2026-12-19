@@ -1,7 +1,9 @@
 name: Android
 
 # 안드로이드 앱이 빌드되는지 확인하고, 폰에 바로 깔아 볼 수 있는 시험용 APK를 만든다.
-# 결과 화면(Actions → 이 실행 → Artifacts)의 국궁록-debug-apk를 받아 폰에 설치한다.
+# 결과 화면(Actions → 이 실행 → Artifacts)의 국궁록-<버전>-빌드<번호>를 받아 폰에 설치한다.
+# 버전은 android/app/build.gradle의 versionName, 빌드 번호는 이 워크플로가 돈 횟수라 받을 때마다 커진다.
+# 시험용 APK는 저장소의 android/app/debug.keystore로 늘 같은 키로 서명돼, 지우지 않고 덮어 설치된다.
 # 플레이 스토어에 올리는 서명된 AAB는 업로드 키가 있는 컴퓨터에서 만든다 (README의 "안드로이드 앱").
 on:
   pull_request:
@@ -32,8 +34,17 @@ jobs:
       - name: 시험용 APK 빌드
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      - name: 폰에 받을 파일 이름 붙이기 (국궁록-<버전>-빌드<번호>.apk)
+        id: apk
+        run: |
+          ver=$(grep -oP 'versionName\s+"\K[^"]+' android/app/build.gradle)
+          name="국궁록-${ver}-빌드${GITHUB_RUN_NUMBER}"
+          mkdir -p out
+          cp "android/app/build/outputs/apk/debug/gukgungrok-${ver}-debug.apk" "out/${name}.apk"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: 국궁록-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: out/${{ steps.apk.outputs.name }}.apk
+          if-no-files-found: error
           retention-days: 14
