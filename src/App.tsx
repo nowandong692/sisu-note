@@ -16,6 +16,7 @@ import { TextSizeWelcome } from './components/TextSizeWelcome';
 import { SHARE_LABEL } from './domain/sharedMemo';
 import { useGoogleAutoLogin, useLoginReturn } from './state/loginReturn';
 import { listenAppLoginReturn, type LoginReturn } from './platform/login';
+import { AdBanner } from './components/AdBanner';
 
 type Tab = 'shoot' | 'log' | 'rank' | 'talk' | 'settings';
 const TABS: [Tab, string, string][] = [
@@ -209,6 +210,7 @@ export default function App({ loginReturn: startReturn = null }: { loginReturn?:
           ))}
         </div>
       </nav>
+      <AdBanner active={tab === 'log' && store.loaded} />
       {leaving && editingEnd && (
         <Sheet title="고치는 중입니다" onClose={() => setLeaving(null)} backCloses={false}>
           <div className="small"><b>{formatDate(editingEnd.date)} {editingNo}순</b>을 고치고 있습니다. 고친 내용을 저장하고 이동할까요?</div>

@@ -8,4 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_KEY?: string;
   /** 웹 사이트 주소 (예: https://<사용자>.github.io/sisu-note/). 안드로이드 앱이 최신 활터 목록·대회 일정·문서를 여기서 읽는다. */
   readonly VITE_WEB_URL?: string;
+  /** 안드로이드 앱 광고 배너의 애드몹 광고 단위 ID (ca-app-pub-…/…). 없으면 구글 시험 광고를 띄운다. */
+  readonly VITE_ADMOB_BANNER_ID?: string;
 }

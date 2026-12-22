@@ -12,6 +12,17 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    build: {
+      rollupOptions: {
+        output: {
+          // 광고·결제 코드는 안드로이드 앱에서만 불러온다. 웹 서비스 워커가 미리 받아 두지 않도록 이름을 따로 붙인다
+          chunkFileNames: (chunk) =>
+            chunk.moduleIds.some((id) => /node_modules[\\/](capacitor-plugin-cdv-purchase|@capacitor-community[\\/]admob)[\\/]/.test(id))
+              ? 'assets/app-only-[name]-[hash].js'
+              : 'assets/[name]-[hash].js',
+        },
+      },
+    },
     plugins: [
       react(),
       VitePWA({
@@ -37,6 +48,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globIgnores: ['**/app-only-*'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,

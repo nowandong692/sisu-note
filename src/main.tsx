@@ -8,8 +8,12 @@ import { applySavedAppearance } from './platform/theme';
 import { AdminPage } from './screens/AdminPage';
 import { appReturnUrl, takeLoginReturn } from './platform/login';
 import { isNativeApp } from './platform/native';
+import { startBilling } from './platform/billing';
 
 applySavedAppearance();
+
+// 안드로이드 앱: 광고 제거 구독 중인지 구글 플레이에 물어본다 (확인되기 전에는 광고를 띄우지 않는다)
+startBilling();
 
 // 기기 화면의 긴 변이 700px보다 짧으면(iPhone SE 667px) 습사 탭 인사를 한 줄로 줄인다 (styles.css .short-screen).
 // mini(812px)·갤럭시 S24(780px)처럼 세로가 넉넉한 폰은 두 줄 그대로 다 보여 준다

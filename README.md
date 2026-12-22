@@ -67,6 +67,24 @@ PR과 `main`에서는 GitHub Actions(Android)가 시험용 APK를 만들어 둡�
 3. `npm run android:sync` 후 `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/gukgungrok-<버전>-release.aab`를 플레이 콘솔에 올립니다.
 4. 새로 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올리고, `versionName`도 새 버전으로 바꿉니다. 설치 파일 이름(`gukgungrok-<versionName>-…`)에 이 버전이 들어갑니다.
 
+### 광고와 광고 제거 구독
+
+안드로이드 앱은 무료이고, **기록과 통계** 탭에서만 아래 탭 바 바로 위에 작은 애드몹 배너가 뜹니다. 웹(PWA)에는 광고가 없습니다.
+설정 탭의 **광고 없이 쓰기**에서 구글 플레이 월 구독(2,000원)을 하면 배너가 사라집니다.
+
+- 배너는 기기 화면이 웹 화면 위에 따로 그리는 것이라, 아래에서 올라오는 창이 열리거나 글을 쓰는 중이면 숨깁니다 (`src/components/AdBanner.tsx`, 규칙은 `src/domain/ads.ts`).
+  배너가 떠 있는 동안 그 높이를 `--ad-h`로 넘겨 화면 아래 여백과 토스트 위치를 올립니다.
+- 구독 확인은 `capacitor-plugin-cdv-purchase`(구글 플레이 결제 라이브러리 9)로 기기에서만 합니다 (`src/platform/billing.ts`). 앱을 열 때 구독 여부를 확인하기 전에는 광고를 띄우지 않고, 지난번 결과를 기억해 둡니다.
+- 광고·결제 코드는 앱에서만 불러오며, 웹 서비스 워커는 이 파일(`assets/app-only-*`)을 미리 받지 않습니다.
+
+출시 전에 바꿀 값:
+
+1. 애드몹에 앱을 등록하고 받은 **앱 ID**를 `android/app/src/main/res/values/strings.xml`의 `admob_app_id`에 넣습니다 (지금은 구글 시험용 ID).
+2. 애드몹에서 **배너 광고 단위**를 만들어 `.env.app`의 `VITE_ADMOB_BANNER_ID`에 넣습니다. 비어 있으면 시험 광고가 뜹니다.
+3. 플레이 콘솔 → 수익 창출 → 제품 → 정기 결제에서 상품 ID `remove_ads_monthly`로 정기 결제를 만들고, 매월 자동 갱신되는 기본 요금제(2,000원)를 하나 넣어 활성화합니다.
+   구독 결제 시험은 플레이 콘솔의 라이선스 테스터 계정으로, 플레이에서 설치한 앱(내부 테스트 트랙)에서만 됩니다.
+4. 웹 사이트 루트 도메인에 `app-ads.txt`를 올립니다 (애드몹이 알려 주는 한 줄). 플레이 스토어 등록정보의 웹사이트 주소와 도메인이 같아야 합니다.
+
 아이콘 원본은 `assets/icon-mark.svg` 하나입니다. 바꾼 뒤 `node scripts/app-icons.mjs`로 웹 아이콘, 안드로이드 런처 아이콘, 시작 화면 원본(`assets/splash*.png`)을 다시 만듭니다 (Playwright 크로미엄 필요). 시작 화면은 이어서 `npx @capacitor/assets generate --android --iconBackgroundColor '#1A2130' --splashBackgroundColor '#1A2130' --splashBackgroundColorDark '#1A2130'`로 만들고, 이 명령이 런처 아이콘을 작게 덮어쓰므로 `node scripts/app-icons.mjs`를 한 번 더 돌립니다.
 
 ## 배포

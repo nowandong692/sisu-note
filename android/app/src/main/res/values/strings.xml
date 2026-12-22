@@ -4,4 +4,7 @@
     <string name="title_activity_main">국궁록</string>
     <string name="package_name">kr.gukgungrok.app</string>
     <string name="custom_url_scheme">kr.gukgungrok.app</string>
+    <!-- 애드몹 앱 ID (ca-app-pub-…~…). 지금 값은 구글 시험용이다. 애드몹에 앱을 등록하면 받은 앱 ID로 바꾼다.
+         광고 단위 ID는 .env.app의 VITE_ADMOB_BANNER_ID (src/platform/ads.ts) -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>
