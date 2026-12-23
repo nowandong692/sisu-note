@@ -11,6 +11,8 @@ export const AD_FREE_PRODUCT = 'remove_ads_monthly';
 export const AD_FREE_PRICE = '월 2,000원';
 
 const CACHE_KEY = 'gukgungrok.adFree';
+/** 앱을 열고 구독 확인을 이만큼(ms)까지만 기다린다 */
+const READY_TIMEOUT = 5000;
 
 export type BillingState = {
   /** 스토어 확인을 마쳤는지. 마치기 전에는 지난번에 본 구독 여부(adFree)를 그대로 믿는다 */
@@ -92,7 +94,11 @@ async function load() {
     .receiptsReady(() => { receiptsReady = true; refresh(); });
   store.error((e) => console.warn('결제 오류', e.code, e.message));
 
+  // 구글 플레이 연결이 늦거나 멈추면 광고가 영영 안 뜨므로, 기다리는 시간을 정해 둔다.
+  // 그때까지 확인이 안 되면 지난번에 본 구독 여부(adFree)를 그대로 쓰고, 확인되면 그때 바꾼다
+  const slow = setTimeout(() => { if (!getBillingState().ready) { console.warn('결제 확인이 늦음'); set({ ready: true }); } }, READY_TIMEOUT);
   await store.initialize([Platform.GOOGLE_PLAY]);
+  clearTimeout(slow);
   receiptsReady = true;
   refresh();
   set({ ready: true });

@@ -25,6 +25,22 @@ let ready: Promise<Lib | null> | null = null;
 let state: 'none' | 'shown' | 'hidden' = 'none';
 let margin = -1;
 let queue: Promise<unknown> = Promise.resolve();
+/** 동의 정보를 못 받아 동의 없이 켰으면 맞춤 광고를 쓰지 않는다 */
+let npa = false;
+
+/** 시험용 빌드의 설정 탭에 보여 줄 광고 상태 (광고가 안 뜰 때 어디서 막혔는지 보려고) */
+let status = '아직 띄우지 않음';
+const statusListeners = new Set<() => void>();
+function setStatus(s: string) {
+  status = s;
+  statusListeners.forEach((l) => l());
+}
+export const getAdStatus = () => status;
+export function subscribeAdStatus(l: () => void) {
+  statusListeners.add(l);
+  return () => { statusListeners.delete(l); };
+}
+const errText = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e));
 
 function setAdHeight(h: number) {
   document.documentElement.style.setProperty('--ad-h', `${Math.max(0, Math.round(h))}px`);
@@ -34,13 +50,29 @@ function setAdHeight(h: number) {
 async function init(): Promise<Lib | null> {
   const lib = await import('@capacitor-community/admob');
   const { AdMob, AdmobConsentStatus, BannerAdPluginEvents } = lib;
-  let consent = await AdMob.requestConsentInfo();
-  if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) consent = await AdMob.showConsentForm();
-  if (!consent.canRequestAds) return null;
+  setStatus('광고 동의 확인 중');
+  try {
+    let consent = await AdMob.requestConsentInfo();
+    if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) consent = await AdMob.showConsentForm();
+    if (!consent.canRequestAds) { setStatus('광고 동의를 받지 못함'); return null; }
+  } catch (e) {
+    // 애드몹에 개인정보 동의 메시지(유럽용)를 만들지 않았으면 동의 정보 요청이 실패한다.
+    // 동의가 필요 없는 나라(한국)에서는 그대로 광고를 켜되, 맞춤 광고는 쓰지 않는다
+    console.warn('광고 동의 정보를 못 받음', e);
+    npa = true;
+  }
+  setStatus('광고 SDK 켜는 중');
   await AdMob.initialize();
   bannerId = await realBannerId();
-  await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => setAdHeight(state === 'shown' ? s.height : 0));
-  await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (e) => { console.warn('광고를 못 불러옴', e.code, e.message); setAdHeight(0); });
+  await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => {
+    setAdHeight(state === 'shown' ? s.height : 0);
+    if (s.height > 0) setStatus(`배너 뜸 (${bannerId ? '실제' : '시험'} 광고, 높이 ${Math.round(s.height)})`);
+  });
+  await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (e) => {
+    console.warn('광고를 못 불러옴', e.code, e.message);
+    setStatus(`배너를 못 불러옴: ${e.code} ${e.message}`);
+    setAdHeight(0);
+  });
   return lib;
 }
 
@@ -54,18 +86,21 @@ async function apply(visible: boolean, bottom: number) {
     setAdHeight(0);
     return;
   }
-  ready ??= init().catch((e) => { console.warn('광고 준비 실패', e); return null; });
+  ready ??= init().catch((e) => { console.warn('광고 준비 실패', e); setStatus(`광고 준비 실패: ${errText(e)}`); return null; });
   const lib = await ready;
-  if (!lib) return;
+  // 실패했으면 다음에 이 화면에 올 때 다시 해 본다
+  if (!lib) { ready = null; return; }
   const { AdMob, BannerAdPosition, BannerAdSize } = lib;
   if (state === 'hidden') await AdMob.resumeBanner();
   if (state === 'none' || bottom !== margin) {
+    if (state === 'none') setStatus('배너 요청함');
     await AdMob.showBanner({
       adId: bannerId ?? TEST_BANNER,
       isTesting: !bannerId,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
       margin: bottom,
+      npa,
     });
   }
   state = 'shown';
@@ -76,7 +111,7 @@ async function apply(visible: boolean, bottom: number) {
 /** 배너를 보이거나 숨긴다. bottom은 아래 탭 바 높이(기기 내비게이션 바 제외, dp) */
 export function setBanner(visible: boolean, bottom: number) {
   if (!isNativeApp()) return;
-  queue = queue.then(() => apply(visible, bottom)).catch((e) => console.warn('광고 배너 오류', e));
+  queue = queue.then(() => apply(visible, bottom)).catch((e) => { console.warn('광고 배너 오류', e); setStatus(`배너 오류: ${errText(e)}`); });
 }
 
 /** 광고 제거 구독을 하면 배너를 아예 없앤다 */

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ClubSheet } from '../components/ClubSheet';
 import { NicknameField, type NickStatus } from '../components/NicknameField';
 import { NICK_MAX, cleanNickname, nicknameProblem } from '../domain/nickname';
@@ -16,6 +16,8 @@ import { TagDeleteSheet } from '../components/TagDeleteSheet';
 import { MEMO_TAGS } from '../domain/types';
 import { saveTextFile } from '../platform/files';
 import { isNativeApp, siteFile } from '../platform/native';
+import { getAdStatus, subscribeAdStatus } from '../platform/ads';
+import { buildInfo } from '../platform/buildInfo';
 import { AD_FREE_PRICE, buyAdFree, manageAdFree, restoreAdFree, useBilling } from '../platform/billing';
 import { useStore } from '../state/store';
 import { LoginSection } from '../components/LoginButtons';
@@ -324,6 +326,10 @@ function DataWarnSheet({ action, onClose }: { action: DataAction; onClose: () =>
 /** 광고 제거 월 구독 (안드로이드 앱만. 웹에는 광고가 없다) */
 function AdFreeSection() {
   const { ready, adFree, price, canBuy, busy } = useBilling();
+  // 시험용 빌드에만: 광고가 안 뜰 때 어디서 막혔는지 보이게 한다
+  const [debug, setDebug] = useState(false);
+  useEffect(() => { void buildInfo().then((i) => setDebug(!!i?.debuggable)); }, []);
+  const adStatus = useSyncExternalStore(subscribeAdStatus, getAdStatus, getAdStatus);
   const buy = async () => {
     const r = await buyAdFree();
     if (r === 'unavailable') toast('지금은 구글 플레이에 연결할 수 없습니다. 잠시 뒤에 다시 해 보세요');
@@ -352,6 +358,7 @@ function AdFreeSection() {
           {ready && !canBuy && <div className="small muted">지금은 구글 플레이에서 구독 정보를 받지 못했습니다. 인터넷 연결을 확인하고 앱을 다시 열어 보세요.</div>}
         </>
       )}
+      {debug && <div className="small muted">시험용 빌드 · 구독 확인 {ready ? '끝남' : '중'} · 광고: {adStatus}</div>}
     </section>
   );
 }
