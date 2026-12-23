@@ -71,4 +71,17 @@ describe('랭킹', () => {
     expect(r.slice(0, 2).map((x) => x.name)).toEqual(['tie', 'p11']);
     expect(rankVolume([archer('none', 0, [])])).toEqual([]);
   });
+
+  it('끝까지 같으면 첫 순을 먼저 쏜 궁사, 차례가 없으면 닉네임 순', () => {
+    const molgi = [T, T, T, T, T];
+    const r = rankPeriod([
+      { ...archer('late', 3, molgi), firstOrder: 2 },
+      { ...archer('none', 3, molgi), firstOrder: null },
+      { ...archer('early', 3, molgi), firstOrder: 1 },
+      { ...archer('aaa', 3, molgi) },
+    ], 'day');
+    expect(r.map((x) => [x.name, x.place])).toEqual([['early', 1], ['late', 2], ['aaa', 2], ['none', 3]]);
+    const v = rankVolume([{ ...archer('b', 5, molgi), firstOrder: 3 }, { ...archer('a', 5, molgi), firstOrder: 4 }]);
+    expect(v.map((x) => x.name)).toEqual(['b', 'a']);
+  });
 });

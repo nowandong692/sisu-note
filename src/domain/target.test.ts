@@ -55,6 +55,22 @@ describe('과녁 판정', () => {
     expect(missOctant(classifyTap(cx, cy, 'right', true))).toBeNull();
   });
 
+  it('과녁과 같은 높이로 빠지면 옆, 같은 폭으로 빠지면 위아래 (대각선 아님)', () => {
+    const at = (x: number, y: number) => missOctant(classifyTap(x, y, 'right', true));
+    // 과녁 높이 안: 아래 끝 가까이 왼쪽·오른쪽으로 빠져도 옆
+    expect(at(TX - 8, TY + TH - 5)).toBe(6);
+    expect(at(TX + TW + 8, TY + 5)).toBe(2);
+    expect(at(TX - BAND - 20, TY + TH)).toBe(6);
+    // 과녁 폭 안: 왼쪽 끝 가까이 아래·위로 빠져도 위아래
+    expect(at(TX + 5, TY + TH + 30)).toBe(4);
+    expect(at(TX + TW - 5, TY - BAND - 20)).toBe(0);
+    // 둘 다 벗어나면 대각선
+    expect(at(TX - 5, TY + TH + 5)).toBe(5);
+    const r = (x: number, y: number) => missDir8(classifyTap(x, y, 'right', true), 'right');
+    expect(r(TX - 8, TY + TH - 5)).toBe('뒤남');
+    expect(r(TX + 5, TY + TH + 30)).toBe('짧음');
+  });
+
   it('불 이름은 사수 기준 8방향 (대각선은 앞넘음·앞짧음·뒤넘음·뒤짧음)', () => {
     const cy = TY + TH / 2;
     const r = (x: number, y: number) => missDir8(classifyTap(x, y, 'right', true), 'right');
