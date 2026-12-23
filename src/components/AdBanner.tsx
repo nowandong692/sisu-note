@@ -49,7 +49,7 @@ function useTabBarHeight(enabled: boolean): number {
   return h;
 }
 
-/** 기록과 통계 화면 아래, 탭 바 바로 위에 작은 광고 배너. 광고 제거 구독 중이면 띄우지 않는다 (안드로이드 앱만) */
+/** 기록과 통계·겨루기·활쏜얘기 화면 아래, 탭 바 바로 위에 작은 광고 배너. 광고 제거 구독 중이면 띄우지 않는다 (안드로이드 앱만) */
 export function AdBanner({ active }: { active: boolean }) {
   const native = isNativeApp();
   const { ready, adFree } = useBilling();

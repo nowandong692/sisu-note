@@ -6,7 +6,7 @@ export type BannerInput = {
   billingReady: boolean;
   /** 광고 제거 구독 중 */
   adFree: boolean;
-  /** 광고를 넣는 화면(기록과 통계)을 보고 있는지 */
+  /** 광고를 넣는 화면(기록과 통계, 겨루기, 활쏜얘기)을 보고 있는지 */
   onAdScreen: boolean;
   /** 아래에서 올라오는 창이 열려 있는지. 배너가 창 아래쪽 버튼을 가린다 */
   sheetOpen: boolean;
