@@ -89,7 +89,8 @@ button { cursor: pointer; }
   max-width: 480px; margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  /* --ad-h: 안드로이드 앱에서 탭 바 위에 광고 배너가 떠 있을 때 그 높이 (src/platform/ads.ts) */
+  padding-block: 16px calc(96px + var(--ad-h, 0px) + env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; gap: 16px;
 }
 header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -266,6 +267,8 @@ nav.tabs .in { max-width: 480px; margin: 0 auto; display: grid; grid-template-co
 nav.tabs button { background: none; border: none; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: calc(12px * min(var(--fs), 1.15)); white-space: nowrap; color: var(--muted); }
 nav.tabs button svg { width: 22px; height: 22px; }
 nav.tabs button.on { color: var(--hong); font-weight: 600; }
+/* 광고 시험용 앱(국궁록 시험)에만: 탭 바 위 가장자리에 작게 "시험용". 광고 배너가 떠 있으면 그 위로 올린다 */
+nav.tabs .test-build { position: absolute; top: 0; left: 50%; transform: translate(-50%, calc(-50% - var(--ad-h, 0px))); padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 10px; font-weight: 700; line-height: 14px; pointer-events: none; }
 
 /* sheet */
 .scrim { position: fixed; inset: 0; background: rgba(10, 12, 16, .45); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
@@ -280,7 +283,7 @@ nav.tabs button.on { color: var(--hong); font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: calc(13px * var(--fs)); }
 .field label { color: var(--muted); }
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + var(--ad-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 40;
   background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: calc(14px * var(--fs));
 }
 .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: calc(14px * var(--fs)); }

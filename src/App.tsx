@@ -15,7 +15,9 @@ import { ShareNotice } from './components/SharePicker';
 import { TextSizeWelcome } from './components/TextSizeWelcome';
 import { SHARE_LABEL } from './domain/sharedMemo';
 import { useGoogleAutoLogin, useLoginReturn } from './state/loginReturn';
-import { listenAppLoginReturn, type LoginReturn } from './platform/login';
+import { APP_ID, listenAppLoginReturn, type LoginReturn } from './platform/login';
+import { AdBanner } from './components/AdBanner';
+import { buildInfo } from './platform/buildInfo';
 
 type Tab = 'shoot' | 'log' | 'rank' | 'talk' | 'settings';
 const TABS: [Tab, string, string][] = [
@@ -53,6 +55,9 @@ export default function App({ loginReturn: startReturn = null }: { loginReturn?:
   const autoBusy = useGoogleAutoLogin(!!loginReturn);
   const loginBusy = returnBusy ?? autoBusy;
   const [tab, setTab] = useState<Tab>(readTab);
+  /** 광고 시험용 APK(kr.gukgungrok.app.adtest)면 아래 탭에 "시험용"을 작게 붙여 지금 쓰는 앱과 구분한다 */
+  const [testBuild, setTestBuild] = useState(false);
+  useEffect(() => { void buildInfo().then((i) => setTestBuild(!!i && i.appId !== APP_ID)); }, []);
   const tabRef = useRef(tab);
   const editingRef = useRef(!!store.editId);
   editingRef.current = !!store.editId;
@@ -201,6 +206,7 @@ export default function App({ loginReturn: startReturn = null }: { loginReturn?:
         )}
       </div>
       <nav className="tabs" aria-label="화면 이동">
+        {testBuild && <span className="test-build">시험용</span>}
         <div className="in">
           {TABS.map(([t, label]) => (
             <button key={t} className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => go(t)}>
@@ -209,6 +215,8 @@ export default function App({ loginReturn: startReturn = null }: { loginReturn?:
           ))}
         </div>
       </nav>
+      {/* 광고는 기록과 통계, 겨루기, 활쏜얘기 탭에만. 습사(빠르게 누르는 화면)와 설정(구독 버튼)에는 넣지 않는다 */}
+      <AdBanner active={(tab === 'log' || tab === 'rank' || tab === 'talk') && store.loaded} />
       {leaving && editingEnd && (
         <Sheet title="고치는 중입니다" onClose={() => setLeaving(null)} backCloses={false}>
           <div className="small"><b>{formatDate(editingEnd.date)} {editingNo}순</b>을 고치고 있습니다. 고친 내용을 저장하고 이동할까요?</div>

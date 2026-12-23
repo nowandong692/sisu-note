@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ClubSheet } from '../components/ClubSheet';
 import { NicknameField, type NickStatus } from '../components/NicknameField';
 import { NICK_MAX, cleanNickname, nicknameProblem } from '../domain/nickname';
@@ -15,7 +15,10 @@ import { addTag, moveTag, myTags, restoreDefaults, tagProblem, tagUseCount, TAG_
 import { TagDeleteSheet } from '../components/TagDeleteSheet';
 import { MEMO_TAGS } from '../domain/types';
 import { saveTextFile } from '../platform/files';
-import { siteFile } from '../platform/native';
+import { isNativeApp, siteFile } from '../platform/native';
+import { getAdStatus, subscribeAdStatus } from '../platform/ads';
+import { buildInfo } from '../platform/buildInfo';
+import { AD_FREE_PRICE, buyAdFree, manageAdFree, restoreAdFree, useBilling } from '../platform/billing';
 import { useStore } from '../state/store';
 import { LoginSection } from '../components/LoginButtons';
 import { ArcherSheet } from '../components/ArcherSheet';
@@ -320,6 +323,46 @@ function DataWarnSheet({ action, onClose }: { action: DataAction; onClose: () =>
   );
 }
 
+/** 광고 제거 월 구독 (안드로이드 앱만. 웹에는 광고가 없다) */
+function AdFreeSection() {
+  const { ready, adFree, price, canBuy, busy } = useBilling();
+  // 시험용 빌드에만: 광고가 안 뜰 때 어디서 막혔는지 보이게 한다
+  const [debug, setDebug] = useState(false);
+  useEffect(() => { void buildInfo().then((i) => setDebug(!!i?.debuggable)); }, []);
+  const adStatus = useSyncExternalStore(subscribeAdStatus, getAdStatus, getAdStatus);
+  const buy = async () => {
+    const r = await buyAdFree();
+    if (r === 'unavailable') toast('지금은 구글 플레이에 연결할 수 없습니다. 잠시 뒤에 다시 해 보세요');
+    else if (r === 'error') toast('결제를 마치지 못했습니다');
+  };
+  const restore = async () => {
+    const found = await restoreAdFree();
+    toast(found ? '광고 제거 구독을 찾았습니다' : '이 구글 계정에는 광고 제거 구독이 없습니다');
+  };
+  return (
+    <section className="card">
+      <InfoTitle title="광고 없이 쓰기">
+        기록과 통계, 겨루기, 활쏜얘기 화면 아래의 광고를 없앱니다. 구글 플레이 정기 결제라 매달 자동으로 결제되고, 구글 플레이의 정기 결제 화면에서 언제든 해지할 수 있습니다. 해지해도 이미 결제한 기간이 끝날 때까지는 광고가 나오지 않습니다. 같은 구글 계정이면 폰을 바꾸거나 앱을 다시 깔아도 "구독 다시 찾기"로 이어집니다.
+      </InfoTitle>
+      {adFree ? (
+        <>
+          <div className="small">광고 제거 구독 중입니다. 고맙습니다.</div>
+          <div className="row"><button className="btn ghost small" onClick={() => void manageAdFree()}>구독 관리</button></div>
+        </>
+      ) : (
+        <>
+          <div className="row">
+            <button className="btn small" disabled={!ready || !canBuy || busy} onClick={() => void buy()}>광고 없애기 · {price ? `월 ${price}` : AD_FREE_PRICE}</button>
+            <button className="btn ghost small" disabled={!ready || busy} onClick={() => void restore()}>구독 다시 찾기</button>
+          </div>
+          {ready && !canBuy && <div className="small muted">지금은 구글 플레이에서 구독 정보를 받지 못했습니다. 인터넷 연결을 확인하고 앱을 다시 열어 보세요.</div>}
+        </>
+      )}
+      {debug && <div className="small muted">시험용 빌드 · 구독 확인 {ready ? '끝남' : '중'} · 광고: {adStatus}</div>}
+    </section>
+  );
+}
+
 /** 설정 탭: 프로필(내 닉네임·소속·단), 로그인 연결, 메모 태그, 화면 밝기·테마, 데이터 */
 export function SettingsScreen() {
   const store = useStore();
@@ -333,6 +376,7 @@ export function SettingsScreen() {
       <LoginSection />
       <MemoTagSection />
       <AppearanceSection />
+      {isNativeApp() && <AdFreeSection />}
       <section className="card">
         <InfoTitle title="데이터">기록은 이 기기에 저장되니 가끔 CSV로 내보내 두세요. 랭킹에 참여 중이면 순 기록·하루 메모·장비·설정이 서버에 백업되어, 브라우저 저장소가 지워져도 복구 코드나 연결해 둔 카카오·구글 로그인으로 되찾을 수 있습니다. "기록만 지우기"는 순 기록만, "모든 데이터 지우기"는 장비까지 지웁니다. 누르면 무엇이 지워지는지 먼저 보여 줍니다.</InfoTitle>
         <div className="row">
