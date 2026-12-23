@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- 광고 화면 시험용 APK(adtest)만 쓰는 값. 지금 쓰는 국궁록과 헷갈리지 않게 이름을 바꾸고,
+     로그인 결과 주소도 따로 둔다 (시험용에서는 카카오·구글 로그인 버튼을 숨긴다: src/platform/login.ts) -->
+<resources>
+    <string name="app_name">국궁록 시험</string>
+    <string name="title_activity_main">국궁록 시험</string>
+    <string name="package_name">kr.gukgungrok.app.adtest</string>
+    <string name="custom_url_scheme">kr.gukgungrok.app.adtest</string>
+</resources>

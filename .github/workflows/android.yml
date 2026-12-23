@@ -2,6 +2,7 @@ name: Android
 
 # 안드로이드 앱이 빌드되는지 확인하고, 폰에 바로 깔아 볼 수 있는 시험용 APK를 만든다.
 # 결과 화면(Actions → 이 실행 → Artifacts)의 국궁록-<버전>-빌드<번호>를 받아 폰에 설치한다.
+# 국궁록시험-<버전>-빌드<번호>는 광고 화면 시험용으로, 패키지 이름이 달라 지금 쓰는 앱 옆에 따로 깔린다 (로그인 버튼은 없다).
 # 버전은 android/app/build.gradle의 versionName, 빌드 번호는 이 워크플로가 돈 횟수라 받을 때마다 커진다.
 # 시험용 APK는 저장소의 android/app/debug.keystore로 늘 같은 키로 서명돼, 지우지 않고 덮어 설치된다.
 # 플레이 스토어에 올리는 서명된 AAB는 업로드 키가 있는 컴퓨터에서 만든다 (README의 "안드로이드 앱").
@@ -31,9 +32,9 @@ jobs:
           VITE_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
-      - name: 시험용 APK 빌드
+      - name: 시험용 APK 빌드 (+ 따로 깔리는 광고 시험용 "국궁록 시험")
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug assembleAdtest --no-daemon
       - name: 폰에 받을 파일 이름 붙이기 (국궁록-<버전>-빌드<번호>.apk)
         id: apk
         run: |
@@ -42,9 +43,19 @@ jobs:
           mkdir -p out
           cp "android/app/build/outputs/apk/debug/gukgungrok-${ver}-debug.apk" "out/${name}.apk"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
+          # 광고 시험용: 패키지 이름이 kr.gukgungrok.app.adtest라 지금 쓰는 앱을 덮어쓰지 않고 옆에 깔린다
+          adtest="국궁록시험-${ver}-빌드${GITHUB_RUN_NUMBER}"
+          cp "android/app/build/outputs/apk/adtest/gukgungrok-${ver}-adtest.apk" "out/${adtest}.apk"
+          echo "adtest=${adtest}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
           path: out/${{ steps.apk.outputs.name }}.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.adtest }}
+          path: out/${{ steps.apk.outputs.adtest }}.apk
           if-no-files-found: error
           retention-days: 14

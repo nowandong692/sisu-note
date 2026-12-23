@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { buildInfo } from './buildInfo';
 import { isNativeApp } from './native';
 
 /**
@@ -12,17 +12,11 @@ import { isNativeApp } from './native';
 const TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741';
 const BANNER_ID = import.meta.env.VITE_ADMOB_BANNER_ID?.trim() || '';
 
-/** 앱 안에 둔 플러그인 (android/…/BuildInfoPlugin.java): 시험용 빌드인지 */
-const BuildInfo = registerPlugin<{ get(): Promise<{ debuggable: boolean }> }>('BuildInfo');
-
 /** 실제 광고를 띄울 광고 단위. null이면 시험 광고. 빌드 종류를 못 알아내면 시험 광고로 둔다 */
 async function realBannerId(): Promise<string | null> {
   if (!BANNER_ID) return null;
-  try {
-    return (await BuildInfo.get()).debuggable ? null : BANNER_ID;
-  } catch {
-    return null;
-  }
+  const info = await buildInfo();
+  return info && !info.debuggable ? BANNER_ID : null;
 }
 
 type Lib = typeof import('@capacitor-community/admob');

@@ -6,6 +6,7 @@
  */
 import { rpc } from './online';
 import { isNativeApp } from './native';
+import { buildInfo } from './buildInfo';
 
 export type LoginProvider = 'kakao' | 'google';
 /** link: 지금 복구 코드에 계정 연결, login: 계정으로 복구 코드 되찾기 */
@@ -55,8 +56,13 @@ let providersCache: Promise<{ provider: LoginProvider; client_id: string }[]> | 
 export function loginProviders(): Promise<{ provider: LoginProvider; client_id: string }[]> {
   // 안드로이드 앱은 웹 주소(VITE_WEB_URL)를 거쳐 돌아오므로, 그 주소를 모르면 버튼을 숨긴다
   if (isNativeApp() && !import.meta.env.VITE_WEB_URL) return Promise.resolve([]);
-  providersCache ??= rpc<{ provider: LoginProvider; client_id: string }[]>('login_providers', {})
-    .then((rows) => (rows ?? []).filter((r) => r.provider === 'kakao' || r.provider === 'google'))
+  // 광고 시험용 APK(kr.gukgungrok.app.adtest)는 웹 화면이 로그인 결과를 kr.gukgungrok.app으로만 넘겨 받을 수 없으므로 버튼을 숨긴다
+  providersCache ??= buildInfo()
+    .then(async (info) => {
+      if (info && info.appId !== APP_ID) return [];
+      const rows = await rpc<{ provider: LoginProvider; client_id: string }[]>('login_providers', {});
+      return (rows ?? []).filter((r) => r.provider === 'kakao' || r.provider === 'google');
+    })
     .catch(() => { providersCache = null; return []; });
   return providersCache;
 }
