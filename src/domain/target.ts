@@ -64,10 +64,19 @@ export function shotLabel(s: Shot | null, showZone: boolean, hand?: Hand): strin
   return d && s.level ? `${d} ${LEVEL_LABEL[s.level]}` : '불';
 }
 
-/** 과녁 중심에서 빠진 위치까지의 방향을 8방향(0 = 위, 시계 방향 45도씩)으로 나눈다. */
+/**
+ * 빠진 위치의 방향을 8방향(0 = 위, 시계 방향 45도씩)으로 나눈다.
+ * 과녁과 같은 높이나 같은 폭이면 똑바른 방향, 둘 다 벗어나면 과녁 중심 기준 각도로 나눈다.
+ */
 export function missOctant(s: Shot): number | null {
   if (s.hit) return null;
   if (s.x != null && s.y != null) {
+    // 과녁 폭 안에서 위아래로 빠지면 넘음·짧음, 과녁 높이 안에서 옆으로 빠지면 앞남·뒤남.
+    // 대각선은 과녁 폭과 높이를 둘 다 벗어났을 때만 쓴다.
+    const inWidth = s.x >= TX && s.x <= TX + TW;
+    const inHeight = s.y >= TY && s.y <= TY + TH;
+    if (inWidth && !inHeight) return s.y < TY ? 0 : 4;
+    if (inHeight && !inWidth) return s.x > TX + TW ? 2 : 6;
     // 과녁이 세로로 길어서 가로·세로를 과녁 크기로 나눠 비율을 맞춘다
     const dx = (s.x - (TX + TW / 2)) / (TW / 2);
     const dy = (s.y - (TY + TH / 2)) / (TH / 2);
