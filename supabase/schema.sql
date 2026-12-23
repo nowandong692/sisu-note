@@ -1885,9 +1885,10 @@ language sql stable security definer set search_path = public, extensions as $$
   from archers where id = _archer(p_key)
 $$;
 
--- 랭킹: 공개 범위에 맞춰 활터·단·등급·칭호를 비운다 (나머지는 015와 같다)
+drop function if exists public.period_totals(text, date, text);
+-- 랭킹: 공개 범위에 맞춰 활터·단·등급·칭호를 비운다. first_order는 첫 순을 저장한 차례
 create or replace function public.period_totals(p_period text, p_date date, p_key text default null)
-returns table (nickname text, range_name text, dan int, ends int, hits int, seq boolean[], me boolean, grade int, title text)
+returns table (nickname text, range_name text, dan int, ends int, hits int, seq boolean[], me boolean, grade int, title text, first_order int)
 language sql stable security definer set search_path = public, extensions as $$
   with me as (
     select a.id, a.range_name from archers a where p_key is not null and a.key_hash = digest(p_key, 'sha256')
@@ -1904,7 +1905,8 @@ language sql stable security definer set search_path = public, extensions as $$
     select e.archer_id, e.hits, e.day, e.recorded_at from ends e, span where e.day between span.d0 and span.d1
   ), agg as (
     select archer_id, count(*)::int as shots, (count(*) filter (where h))::int as hits,
-      (array_agg(h order by day, recorded_at, i))[1:50] as seq
+      (array_agg(h order by day, recorded_at, i))[1:50] as seq,
+      min(recorded_at) as first_at
     from picked, unnest(hits) with ordinality as u(h, i)
     group by archer_id
   )
@@ -1914,7 +1916,9 @@ language sql stable security definer set search_path = public, extensions as $$
          g.shots / 5, g.hits, g.seq,
          (me.id is not null and a.id = me.id),
          case when _vis_ok(a.vis_grade, me.id, me.range_name, a.id, a.range_name) then a.grade::int end,
-         case when _vis_ok(a.vis_grade, me.id, me.range_name, a.id, a.range_name) then a.title end
+         case when _vis_ok(a.vis_grade, me.id, me.range_name, a.id, a.range_name) then a.title end,
+         -- 랭킹에 보이는 궁사 안에서 첫 순을 저장한 차례 (숨긴 궁사는 where에서 빠진 뒤 센다)
+         (rank() over (order by g.first_at))::int
   from agg g join archers a on a.id = g.archer_id left join me on true
   where p_period in ('day', 'week', 'month')
     and (not a.hidden or a.id is not distinct from me.id)
