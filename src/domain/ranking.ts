@@ -8,9 +8,10 @@ import { formatDate } from './util';
  * - 관중 랭킹 대상: 그 기간에 최소 순 수(일 3순, 주 10순, 월 30순) 이상 기록한 궁사.
  *   일간은 15시(3순) 기준 평균 10중 이상이어야 하고, 주간·월간은 평균 제약 없이 상위 30명까지 보여 준다.
  * - 순서: 15시 기준 평균이 높은 순. 같으면 순을 더 많이 쏜 궁사, 그래도 같으면 선다시수
- *   (기간의 첫 시부터 차례로 견주어 먼저 맞힌 궁사가 앞선다. 대한궁도협회 대회 요강의 동시수 처리 방식)
+ *   (기간의 첫 시부터 차례로 견주어 먼저 맞힌 궁사가 앞선다. 대한궁도협회 대회 요강의 동시수 처리 방식),
+ *   그것까지 같으면 그 기간에 첫 순을 먼저 쏜(저장한) 궁사, 그래도 같으면 닉네임 순
  * - 시상: 1위 1명, 2위 2명, 3위 3명, 그 밖의 대상자는 장려상
- * - 습사량 랭킹: 그 기간에 순을 가장 많이 쏜 10명. 같으면 관중이 많은 궁사.
+ * - 습사량 랭킹: 그 기간에 순을 가장 많이 쏜 10명. 같으면 관중이 많은 궁사, 그다음은 첫 순을 먼저 쏜 궁사.
  */
 export type RankPeriod = 'day' | 'week' | 'month';
 
@@ -38,6 +39,8 @@ export interface ArcherTotal {
   hits: number;
   /** 기간 안에서 쏜 차례대로 관중 여부 (선다시수용, 앞 50시) */
   seq: boolean[];
+  /** 그 기간에 첫 순을 저장한 차례 (1부터, 022_rank_first.sql 전이면 없음) */
+  firstOrder?: number | null;
   me?: boolean;
 }
 
@@ -72,6 +75,11 @@ export function compareSeondasisu(a: boolean[], b: boolean[]): number {
   return 0;
 }
 
+/** 끝까지 같을 때: 첫 순을 먼저 쏜 궁사, 그래도 같으면(또는 서버가 아직 차례를 주지 않으면) 닉네임 순 */
+export function compareFirst(a: Pick<ArcherTotal, 'firstOrder' | 'name'>, b: Pick<ArcherTotal, 'firstOrder' | 'name'>): number {
+  return ((a.firstOrder ?? Infinity) - (b.firstOrder ?? Infinity)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
 export const per15Of = (t: { ends: number; hits: number }) => (t.ends ? (t.hits / t.ends) * 3 : 0);
 
 /** 관중 랭킹 대상인지, 아니면 왜 아닌지 */
@@ -83,7 +91,7 @@ export function eligibility(t: { ends: number; hits: number }, p: RankPeriod): '
 /** 한 기간의 관중 랭킹 */
 export function rankPeriod(totals: ArcherTotal[], p: RankPeriod): RankRow[] {
   const rows = totals.filter((t) => eligibility(t, p) === 'ok');
-  rows.sort((x, y) => (y.hits * x.ends - x.hits * y.ends) || (y.ends - x.ends) || compareSeondasisu(x.seq, y.seq));
+  rows.sort((x, y) => (y.hits * x.ends - x.hits * y.ends) || (y.ends - x.ends) || compareSeondasisu(x.seq, y.seq) || compareFirst(x, y));
   const top = HITS_TOP[p];
   if (top !== null) rows.length = Math.min(rows.length, top);
   let slot = 0, left: number = PLACE_SLOTS[0];
@@ -97,11 +105,11 @@ export function rankPeriod(totals: ArcherTotal[], p: RankPeriod): RankRow[] {
   });
 }
 
-/** 습사량 랭킹: 순이 많은 10명, 같으면 관중이 많은 궁사 */
+/** 습사량 랭킹: 순이 많은 10명, 같으면 관중이 많은 궁사, 그다음은 첫 순을 먼저 쏜 궁사 */
 export function rankVolume(totals: ArcherTotal[]): RankRow[] {
   return totals
     .filter((t) => t.ends > 0)
-    .sort((x, y) => (y.ends - x.ends) || (y.hits - x.hits))
+    .sort((x, y) => (y.ends - x.ends) || (y.hits - x.hits) || compareFirst(x, y))
     .slice(0, VOLUME_TOP)
     .map((r, i) => ({ ...r, per15: per15Of(r), place: 0 as const, order: i + 1 }));
 }

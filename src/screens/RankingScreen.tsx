@@ -26,7 +26,7 @@ type Kind = 'hits' | 'volume';
 const PERIODS: [RankPeriod, string][] = [['day', '일간'], ['week', '주간'], ['month', '월간']];
 const PLACE_LABEL = ['장려', '1위', '2위', '3위'];
 
-interface ServerRow { nickname: string; range_name: string | null; dan?: number | null; grade?: number | null; title?: string | null; ends: number; hits: number; seq: boolean[] | null; me: boolean }
+interface ServerRow { nickname: string; range_name: string | null; dan?: number | null; grade?: number | null; title?: string | null; ends: number; hits: number; seq: boolean[] | null; first_order?: number | null; me: boolean }
 
 const fmt1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -182,10 +182,10 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
           <li>{PERIODS.map(([p, l]) => `${l} ${MIN_ENDS[p]}순`).join(', ')} 이상 쏘면 순위에 듭니다.</li>
           <li>일간은 평균 {MIN_PER_15.day}중 이상인 궁사만 오르고, 주간·월간은 평균과 상관없이 상위 {HITS_TOP.week}명까지 보여 줍니다.</li>
           <li>1위 1명, 2위 2명, 3위 3명이고 나머지는 장려상입니다.</li>
-          <li>평균이 같으면 순을 더 많이 쏜 궁사, 그다음은 선다시수(앞에서부터 먼저 맞힌 쪽)로 정합니다.</li>
+          <li>평균이 같으면 순을 더 많이 쏜 궁사, 그다음은 선다시수(앞에서부터 먼저 맞힌 쪽), 그것까지 같으면 그 기간에 첫 순을 먼저 쏜 궁사가 앞섭니다.</li>
         </ul>
         <h4>습사량 TOP {VOLUME_TOP}</h4>
-        <ul><li>기간 안에 순을 가장 많이 쏜 궁사 {VOLUME_TOP}명입니다. 순이 같으면 관중이 많은 궁사가 앞섭니다.</li></ul>
+        <ul><li>기간 안에 순을 가장 많이 쏜 궁사 {VOLUME_TOP}명입니다. 순이 같으면 관중이 많은 궁사, 그것까지 같으면 첫 순을 먼저 쏜 궁사가 앞섭니다.</li></ul>
         <h4>그 밖에</h4>
         <ul>
           <li>궁사를 누르면 그 기간의 순별 기록과 습사 시간을 볼 수 있습니다.</li>
@@ -259,7 +259,7 @@ function RankingBoard({ active }: { active: boolean }) {
       .then((list) => { if (alive) setRows(list.map((x) => ({ name: x.nickname, range: x.range_name, dan: x.dan ?? null,
         // 내 줄은 서버에 아직 올리지 못했어도 이 기기에서 계산한 등급·칭호로
         grade: x.me ? store.grade.grade?.level ?? null : x.grade ?? null, title: x.me ? (store.title ? store.settings.title ?? null : null) : x.title ?? null,
-        ends: x.ends, hits: x.hits, seq: x.seq ?? [], me: x.me }))); })
+        ends: x.ends, hits: x.hits, seq: x.seq ?? [], firstOrder: x.first_order ?? null, me: x.me }))); })
       .catch((e) => { if (alive) { setRows(null); setErr(e instanceof OnlineError ? e.message : errText(e)); } })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
